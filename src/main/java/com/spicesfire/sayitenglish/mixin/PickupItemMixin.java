@@ -42,6 +42,13 @@ abstract class PickupItemMixin {
 		}
 	}
 
+	@Inject(method = "hasPickUpDelay", at = @At("HEAD"), cancellable = true)
+	private void sayItDeferMobPickup(CallbackInfoReturnable<Boolean> cir) {
+		if (RandomPickup.held((ItemEntity) (Object) this)) {
+			cir.setReturnValue(true);
+		}
+	}
+
 	@Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
 	private void sayItProtectClaim(CallbackInfoReturnable<Boolean> cir) {
 		if (RandomPickup.held((ItemEntity) (Object) this)) {

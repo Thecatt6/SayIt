@@ -23,6 +23,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /** Experimental server rule editor. The server checks authorization on every click. */
 public final class RandomAdminScreen extends Screen {
 	private static final int PAGE_SIZE = 8;
+	private static Packets.RandomRulesReply pendingOpen;
 	private final Packets.RandomRulesReply rules;
 	private final Set<String> disabled;
 	private final int page;
@@ -39,9 +40,22 @@ public final class RandomAdminScreen extends Screen {
 		Minecraft mc = Minecraft.getInstance();
 		Screen screen = ClientCompat.currentScreen(mc);
 		if (((screen == null || screen instanceof ChatScreen) && rules.open()) || screen instanceof RandomAdminScreen) {
+			pendingOpen = null;
 			int page = screen instanceof RandomAdminScreen current ? current.page : 0;
 			ClientCompat.openScreen(mc, new RandomAdminScreen(rules, page));
+		} else if (rules.open()) {
+			pendingOpen = rules;
 		}
+	}
+
+	static void tick(Minecraft mc) {
+		if (pendingOpen != null && ClientCompat.currentScreen(mc) == null) {
+			receive(pendingOpen);
+		}
+	}
+
+	static void forget() {
+		pendingOpen = null;
 	}
 
 	private static void send(int action, String value) {

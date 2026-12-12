@@ -1,8 +1,8 @@
 package com.spicesfire.sayitenglish;
 
 import com.spicesfire.sayitenglish.client.ChallengeSession;
+import com.spicesfire.sayitenglish.client.DownloadAsk;
 import com.spicesfire.sayitenglish.client.RandomAdminScreen;
-import com.spicesfire.sayitenglish.platform.ClientPlatform;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -13,21 +13,29 @@ import net.minecraft.world.item.Items;
 public final class RandomPickupClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			Config.get().engine = "typing";
+			Config.get().ttsEngine = "system";
+			Config.get().guideSeen = true;
+			Config.get().joinTips = false;
+		});
 		try (var world = context.worldBuilder().create()) {
 			var server = world.getServer();
 			server.runCommand("gamemode survival @a");
 			server.runOnServer(instance -> {
 				var player = instance.getPlayerList().getPlayers().getFirst();
 				instance.getPlayerList().op(player.getGameProfile());
+				if (!SayIt.gamemaster(player.createCommandSourceStack())) {
+					throw new AssertionError("The test player does not have permission to change world rules");
+				}
 			});
 			context.runOnClient(mc -> {
-				Config.get().guideSeen = true;
-				Config.get().joinTips = false;
 				ChallengeSession.askLanguage = false;
-				ClientPlatform.I.sendToServer(new Packets.ChooseLanguage("en"));
+				DownloadAsk.reset();
 				mc.setScreen(null);
-				mc.getConnection().sendCommand("sayitenglish random_settings");
 			});
+			context.waitTicks(2);
+			context.runOnClient(mc -> mc.getConnection().sendCommand("sayitenglish random_settings"));
 			context.waitForScreen(RandomAdminScreen.class);
 			if (!context.tryClickScreenButton("sayitenglish.random.pickup")) {
 				throw new AssertionError("Random pickup toggle is missing from the admin screen");

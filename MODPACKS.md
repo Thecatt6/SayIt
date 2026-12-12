@@ -105,36 +105,36 @@ still incurs a load.
 ### Recognition files
 
 Download the original ZIPs from the [Vosk model catalog](https://alphacephei.com/vosk/models). Check the license
-entry for each model you plan to redistribute.
+entry for each archive you plan to redistribute. The Vosk catalogs list about 967 MB of ZIP files for this set.
 
-| Language codes | Vosk ZIP |
-| --- | --- |
-| en | `vosk-model-small-en-us-0.15.zip` |
-| de | `vosk-model-small-de-0.15.zip` |
-| es | `vosk-model-small-es-0.42.zip` |
-| fr | `vosk-model-small-fr-0.22.zip` |
-| it | `vosk-model-small-it-0.22.zip` |
-| pt | `vosk-model-small-pt-0.3.zip` |
-| ru | `vosk-model-small-ru-0.22.zip` |
-| tr | `vosk-model-small-tr-0.3.zip` |
-| zh, zh-TW | `vosk-model-small-cn-0.22.zip` |
-| ja | `vosk-model-small-ja-0.22.zip` |
-| ko | `vosk-model-small-ko-0.22.zip` |
-| pl | `vosk-model-small-pl-0.22.zip` |
-| uk | `vosk-model-small-uk-v3-nano.zip` |
-| nl | `vosk-model-small-nl-0.22.zip` |
-| cs | `vosk-model-small-cs-0.4-rhasspy.zip` |
-| vi | `vosk-model-small-vn-0.4.zip` |
-| ca | `vosk-model-small-ca-0.4.zip` |
-| eo | `vosk-model-small-eo-0.42.zip` |
-| hi | `vosk-model-small-hi-0.22.zip` |
-| kk | `vosk-model-small-kz-0.42.zip` |
-| uz | `vosk-model-small-uz-0.22.zip` |
+| Language codes | Vosk ZIP | Catalog size | Catalog license |
+| --- | --- | ---: | --- |
+| en | `vosk-model-small-en-us-0.15.zip` | 40 MB | Apache 2.0 |
+| de | `vosk-model-small-de-0.15.zip` | 45 MB | Apache 2.0 |
+| es | `vosk-model-small-es-0.42.zip` | 39 MB | Apache 2.0 |
+| fr | `vosk-model-small-fr-0.22.zip` | 41 MB | Apache 2.0 |
+| it | `vosk-model-small-it-0.22.zip` | 48 MB | Apache 2.0 |
+| pt | `vosk-model-small-pt-0.3.zip` | 31 MB | Apache 2.0 |
+| ru | `vosk-model-small-ru-0.22.zip` | 45 MB | Apache 2.0 |
+| tr | `vosk-model-small-tr-0.3.zip` | 35 MB | Apache 2.0 |
+| zh, zh-TW | `vosk-model-small-cn-0.22.zip` | 42 MB | Apache 2.0 |
+| ja | `vosk-model-small-ja-0.22.zip` | 48 MB | Apache 2.0 |
+| ko | `vosk-model-small-ko-0.22.zip` | 82 MB | Apache 2.0 |
+| pl | `vosk-model-small-pl-0.22.zip` | 50 MB | Apache 2.0 |
+| uk | `vosk-model-small-uk-v3-nano.zip` | 73 MB | Apache 2.0 |
+| nl | `vosk-model-small-nl-0.22.zip` | 39 MB | Apache 2.0 |
+| cs | `vosk-model-small-cs-0.4-rhasspy.zip` | 44 MB | MIT |
+| vi | `vosk-model-small-vn-0.4.zip` | 32 MB | Apache 2.0 |
+| ca | `vosk-model-small-ca-0.4.zip` | 42 MB | Apache 2.0 |
+| eo | `vosk-model-small-eo-0.42.zip` | 42 MB | Apache 2.0 |
+| hi | `vosk-model-small-hi-0.22.zip` | 42 MB | Apache 2.0 |
+| kk | `vosk-model-small-kz-0.42.zip` | 58 MB | Apache 2.0 |
+| uz | `vosk-model-small-uz-0.22.zip` | 49 MB | Apache 2.0 |
 
-| Language codes | Whisper file | Source |
-| --- | --- | --- |
-| no | `ggml-model-q5_0.bin` | [NB-Whisper base](https://huggingface.co/NbAiLab/nb-whisper-base/resolve/main/ggml-model-q5_0.bin) |
-| hu, sv, fi, da, el, fil, ar, yue, et | `ggml-small-q5_1.bin` | [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin) |
+| Language codes | Whisper file | Approximate size | Source and listed license |
+| --- | --- | ---: | --- |
+| no | `ggml-model-q5_0.bin` | 55 MB | [NB-Whisper base, Apache 2.0](https://huggingface.co/NbAiLab/nb-whisper-base/resolve/main/ggml-model-q5_0.bin) |
+| hu, sv, fi, da, el, fil, ar, yue, et | `ggml-small-q5_1.bin` | 190 MB | [whisper.cpp, MIT](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin) |
 
 ### Pronunciation files
 

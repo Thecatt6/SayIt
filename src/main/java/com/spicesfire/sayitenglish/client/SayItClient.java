@@ -84,6 +84,7 @@ public final class SayItClient {
 		c.receivePacket(Packets.Others.TYPE, p -> OthersHud.entries = p.entries());
 		c.receivePacket(Packets.AskLanguage.TYPE, p -> ChallengeSession.askLanguage = true);
 		c.onWorldLeave(() -> {
+			RandomAdminScreen.forget();
 			ChallengeSession.stop();
 			ChallengeSession.banner = null;
 			Immersion.off();
@@ -145,6 +146,7 @@ public final class SayItClient {
 			return;
 		}
 		*///?}
+		RandomAdminScreen.tick(mc);
 		if (Microphone.deadSilent && !macHelpShown && Microphone.silentKey().endsWith("_mac")) {
 			// the Minecraft launcher never asks macOS for the microphone, so it is often missing from the list in
 			// System Settings: starting it from Terminal once makes macOS ask. Chat wraps the long text.
