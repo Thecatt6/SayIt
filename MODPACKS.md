@@ -54,6 +54,22 @@ execute as @a[tag=on_train] run sayitenglish ask @s train
 There is no cooldown on this command: you decide how often to ask. Once every few minutes per player is plenty.
 
 
+## Experimental random pickup challenges on Fabric 1.21.5
+
+Install the same build on the server and each client. In a test world, run
+`/sayitenglish random_settings` as an operator, set the time and score, and enable random pickup challenges.
+The experimental mode uses the server's language list for each qualifying pickup. Items without a local translation
+or a working local model and microphone are released without a challenge penalty. Disabling every language allows
+ordinary pickup. When enabled for a compatible client, the mode takes over from the original automatic questions.
+
+The original world item stays in its chunk while a challenge is queued or running. A disconnect or restart releases
+the reservation back into the world. The final inventory transfer and chunk save still use separate Minecraft
+storage, so a crash during settlement can roll back one before the other. Test on a disposable world.
+
+For multiplayer verification, try a stack with custom components and a partially full inventory, then test multiple
+rapid pickups and a second player touching a reserved stack. Verify an accepted answer, timeout, model failure,
+death, disconnection, and restart. Also check that a non-operator cannot change the rules.
+
 ## Offline speech files for AutoModpack and Fabric 1.21.5
 
 Put the original archives and model files in the server directory below. Start by including only the languages you

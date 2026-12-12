@@ -11,6 +11,7 @@ import com.spicesfire.sayitenglish.platform.ClientPlatform;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 //? if >=26.1 {
@@ -37,7 +38,7 @@ public final class RandomAdminScreen extends Screen {
 	public static void receive(Packets.RandomRulesReply rules) {
 		Minecraft mc = Minecraft.getInstance();
 		Screen screen = ClientCompat.currentScreen(mc);
-		if ((screen == null && rules.open()) || screen instanceof RandomAdminScreen) {
+		if (((screen == null || screen instanceof ChatScreen) && rules.open()) || screen instanceof RandomAdminScreen) {
 			int page = screen instanceof RandomAdminScreen current ? current.page : 0;
 			ClientCompat.openScreen(mc, new RandomAdminScreen(rules, page));
 		}

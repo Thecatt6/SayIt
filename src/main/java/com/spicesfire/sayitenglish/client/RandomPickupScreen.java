@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.ClientLanguage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 final class RandomPickupScreen extends Screen {
 	private final Packets.PickupOffer offer;
@@ -224,7 +225,7 @@ final class RandomPickupScreen extends Screen {
 		int y = height / 2;
 		ClientCompat.centered(g, font, title.getString(), x, y - 64, 0xFFFFC94A);
 		String subject = Component.translatable("sayitenglish.pickup.subject",
-				offer.count(), item.getDescription(), language.selfName()).getString();
+				offer.count(), new ItemStack(item).getHoverName(), language.selfName()).getString();
 		ClientCompat.centered(g, font, subject, x, y - 42, 0xFFFFFFFF);
 		ClientCompat.centered(g, font, target, x, y - 18, 0xFFFFFFFF);
 		String reading = Romanizer.of(target, language.code());

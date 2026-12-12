@@ -27,6 +27,13 @@ public final class ItemChallengeQueueTest {
 		assert cancelled.size() == 2;
 		assert cancelled.stream().allMatch(r -> r.outcome() == ItemChallengeQueue.Outcome.CANCELLED);
 		assert queue.cancelAll(steve).isEmpty();
+		var beforeReady = queue.enqueue(alex, "custom pickaxe", "it");
+		var afterCancel = queue.enqueue(alex, "stone", "en");
+		assert queue.size(alex) == 2;
+		assert queue.cancel(alex, afterCancel.id()).isEmpty();
+		assert queue.cancel(alex, beforeReady.id()).orElseThrow().item().equals("custom pickaxe");
+		assert queue.current(alex).orElseThrow().id() == afterCancel.id();
+		assert queue.cancel(alex, beforeReady.id()).isEmpty();
 		try {
 			queue.enqueue(alex, "item", "missing");
 			throw new AssertionError("unknown language accepted");

@@ -13,12 +13,15 @@ public final class RandomRulesStoreTest {
 		try {
 			assert store.load().equals(RandomChallengeRules.defaults());
 			assert Files.notExists(file);
-			var rules = new RandomChallengeRules(23, 81, false, Set.of("ja", "ar"));
+			var rules = new RandomChallengeRules(23, 81, false, Set.of("ja", "ar"), true);
 			store.save(rules);
 			assert store.load().equals(rules);
+			assert rules.withLanguage("ja", true).pickupChallenges();
 			store.save(RandomChallengeRules.defaults());
 			assert store.load().equals(RandomChallengeRules.defaults());
 			String invalid = "version=1\nseconds=12\npassScore=75\nallowServerRecognition=maybe\ndisabledLanguages=\n";
+			Files.writeString(file, invalid.replace("maybe", "false"));
+			assert store.load().equals(RandomChallengeRules.defaults());
 			Files.writeString(file, invalid);
 			try {
 				store.load();
