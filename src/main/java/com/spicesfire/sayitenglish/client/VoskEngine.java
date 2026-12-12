@@ -140,8 +140,8 @@ public final class VoskEngine implements SpeechEngine {
 					if (Files.exists(manual)) {
 						// downloaded by the player and put in the folder ("I'll do it myself")
 						SayIt.LOGGER.info("Unpacking the speech model the player put in the folder: {}", manual);
+						// Preserve distributed archives: AutoModpack may manage this file.
 						unzipModel(manual, dir, name);
-						Files.deleteIfExists(manual);
 					} else if (!DownloadAsk.allowed()) {
 						waiting = true;
 						failKey = "sayitenglish.hud.model_ask";
@@ -233,7 +233,9 @@ public final class VoskEngine implements SpeechEngine {
 		}
 		Path d = modelsDir.resolve(name);
 		return Files.exists(d.resolve(".sayitenglish-ok")) || Files.isDirectory(d.resolve("am"))
-				|| Files.exists(normal.resolve(name).resolve(".sayitenglish-ok"));
+				|| Files.exists(normal.resolve(name).resolve(".sayitenglish-ok"))
+				|| Files.isRegularFile(normal.resolve(name + ".zip"))
+				|| Files.isRegularFile(modelsDir.resolve(name + ".zip"));
 	}
 
 	private static boolean plain(String path) {

@@ -46,6 +46,7 @@ public final class SayIt {
 		Platform p = Platform.I;
 		p.addToTab(TOOLS, () -> List.of(DICTIONARY));
 
+		p.clientboundPacket(Packets.RandomRulesReply.TYPE);
 		p.clientboundPacket(Packets.Challenge.TYPE);
 		p.clientboundPacket(Packets.Sync.TYPE);
 		p.clientboundPacket(Packets.AskLanguage.TYPE);
@@ -56,6 +57,10 @@ public final class SayIt {
 		ChallengeManager.init();
 
 		p.commands((dispatcher, buildContext, selection) -> dispatcher.register(Commands.literal(MOD_ID)
+				.then(Commands.literal("random_settings").requires(SayIt::gamemaster).executes(ctx -> {
+					RandomAdmin.open(ctx.getSource().getPlayerOrException());
+					return 1;
+				}))
 				.then(Commands.literal("stats").executes(ctx -> {
 					ServerPlayer player = ctx.getSource().getPlayerOrException();
 					Progress pr = ChallengeManager.progress(player);

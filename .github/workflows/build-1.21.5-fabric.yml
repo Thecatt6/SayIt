@@ -24,6 +24,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - name: Test random language selection
+        run: |
+          mkdir -p /tmp/sayit-policy-tests
+          "$JAVA_HOME_21_X64/bin/javac" -d /tmp/sayit-policy-tests \
+            src/main/java/com/spicesfire/sayitenglish/Languages.java \
+            src/main/java/com/spicesfire/sayitenglish/RandomLanguagePolicy.java \
+            src/main/java/com/spicesfire/sayitenglish/RandomChallengeRules.java \
+            src/main/java/com/spicesfire/sayitenglish/RandomRulesStore.java \
+            src/main/java/com/spicesfire/sayitenglish/ItemChallengeQueue.java \
+            src/main/java/com/spicesfire/sayitenglish/EscrowJournal.java \
+            src/test/java/com/spicesfire/sayitenglish/RandomLanguagePolicyTest.java \
+            src/test/java/com/spicesfire/sayitenglish/RandomChallengeRulesTest.java \
+            src/test/java/com/spicesfire/sayitenglish/RandomRulesStoreTest.java \
+            src/test/java/com/spicesfire/sayitenglish/ItemChallengeQueueTest.java \
+            src/test/java/com/spicesfire/sayitenglish/EscrowJournalTest.java
+          "$JAVA_HOME_21_X64/bin/java" -ea -cp /tmp/sayit-policy-tests com.spicesfire.sayitenglish.RandomLanguagePolicyTest
+          "$JAVA_HOME_21_X64/bin/java" -ea -cp /tmp/sayit-policy-tests com.spicesfire.sayitenglish.RandomChallengeRulesTest
+          "$JAVA_HOME_21_X64/bin/java" -ea -cp /tmp/sayit-policy-tests com.spicesfire.sayitenglish.RandomRulesStoreTest
+          "$JAVA_HOME_21_X64/bin/java" -ea -cp /tmp/sayit-policy-tests com.spicesfire.sayitenglish.ItemChallengeQueueTest
+          "$JAVA_HOME_21_X64/bin/java" -ea -cp /tmp/sayit-policy-tests com.spicesfire.sayitenglish.EscrowJournalTest
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build and collect the release JAR
