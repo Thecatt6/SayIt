@@ -365,6 +365,11 @@ public final class VoskEngine implements SpeechEngine {
 	}
 
 	@Override
+	public synchronized boolean listening() {
+		return free != null && sink != null;
+	}
+
+	@Override
 	public synchronized void feed(byte[] pcm, int length) {
 		if (free == null || sink == null) {
 			return;

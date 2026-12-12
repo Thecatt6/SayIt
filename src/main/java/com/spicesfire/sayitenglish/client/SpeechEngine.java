@@ -38,6 +38,11 @@ public interface SpeechEngine {
 
 	void begin(Request request);
 
+	/** True when begin created a recognizer that can consume audio. */
+	default boolean listening() {
+		return ready();
+	}
+
 	void feed(byte[] pcm, int length);
 
 	void end();

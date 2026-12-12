@@ -629,5 +629,14 @@
   "sayitenglish.desc.fade_readings": "The reading line disappears for words you know (two reviews passed). Hold the peek key to see it.",
   "sayitenglish.quiz.listen": "Which one did you hear?",
   "sayitenglish.quiz.listen_again": "Press %s to hear it again",
-  "sayitenglish.quiz.bedtime": "Before you sleep: three quick questions about your words."
+  "sayitenglish.quiz.bedtime": "Before you sleep: three quick questions about your words.",
+  "sayitenglish.random.pickup": "Random pickup challenges · %s",
+  "sayitenglish.pickup.title": "Pronounce to collect",
+  "sayitenglish.pickup.subject": "%s × %s · %s",
+  "sayitenglish.pickup.play": "Listen to the pronunciation",
+  "sayitenglish.pickup.time": "Microphone active · %s s · Minimum %s%%",
+  "sayitenglish.pickup.microphone": "Checking the microphone…",
+  "sayitenglish.pickup.passed": "Challenge passed",
+  "sayitenglish.pickup.expired": "Time expired · Item lost",
+  "sayitenglish.pickup.cancelled": "Challenge cancelled · No penalty"
 }

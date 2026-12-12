@@ -84,6 +84,12 @@ public final class RandomAdminScreen extends Screen {
 		}
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
 				.bounds(x + 90, top + 142, 120, 20).build());
+		if (rules.pickup() != null) {
+			var label = Component.translatable("sayitenglish.random.pickup",
+					Component.translatable(rules.pickup() ? "options.on" : "options.off"));
+			addRenderableWidget(Button.builder(label, b -> send(4, Boolean.toString(!rules.pickup())))
+					.bounds(x + 40, top + 165, 220, 20).build());
+		}
 	}
 
 	@Override
@@ -104,7 +110,10 @@ public final class RandomAdminScreen extends Screen {
 		int x = width / 2 - 150;
 		int top = Math.max(24, height / 2 - 105);
 		ClientCompat.centered(g, font, title.getString(), width / 2, top - 18, 0xFFFFC94A);
-		ClientCompat.centered(g, font, Component.translatableWithFallback("sayitenglish.random.inactive", "Not active in gameplay yet").getString(), width / 2, top + 168, 0xFFFFAA55);
+		if (rules.pickup() == null) {
+			ClientCompat.centered(g, font, Component.translatableWithFallback("sayitenglish.random.inactive",
+					"Not active in gameplay yet").getString(), width / 2, top + 168, 0xFFFFAA55);
+		}
 		ClientCompat.centered(g, font, rules.seconds() + " s", x + 75, top + 6, 0xFFFFFFFF);
 		ClientCompat.centered(g, font, rules.passScore() + "%", x + 215, top + 6, 0xFFFFFFFF);
 		ClientCompat.centered(g, font, (page + 1) + " / " + ((Languages.ALL.size() - 1) / PAGE_SIZE + 1),

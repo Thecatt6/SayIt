@@ -37,7 +37,7 @@ public final class ChallengeSession {
 	/** Bumped whenever a challenge ends, so late audio-thread work for an old challenge is dropped. */
 	private static volatile int generation;
 	/** Opens/closes the microphone and the recognizer off the render thread. */
-	private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> {
+	static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "sayitenglish-audio");
 		t.setDaemon(true);
 		return t;

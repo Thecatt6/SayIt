@@ -83,10 +83,72 @@ public final class Packets {
 	}
 
 	/** Server-owned snapshot for the experimental admin menu. */
-	public record RandomRulesReply(int seconds, int passScore, String disabled, boolean open) implements ModPacket {
+	public record RandomRulesReply(int seconds, int passScore, String disabled, boolean open, Boolean pickup) implements ModPacket {
 		public static final ModPacketType<RandomRulesReply> TYPE = Packets.type("random_rules_reply", (b, p) -> p.write(b), RandomRulesReply::read);
-		public void write(FriendlyByteBuf b) { b.writeVarInt(seconds); b.writeVarInt(passScore); b.writeUtf(disabled, 1024); b.writeBoolean(open); }
-		static RandomRulesReply read(FriendlyByteBuf b) { return new RandomRulesReply(b.readVarInt(), b.readVarInt(), b.readUtf(1024), b.readBoolean()); }
+		public void write(FriendlyByteBuf b) {
+			b.writeVarInt(seconds);
+			b.writeVarInt(passScore);
+			b.writeUtf(disabled, 1024);
+			b.writeBoolean(open);
+			if (pickup != null) {
+				b.writeBoolean(pickup);
+			}
+		}
+		static RandomRulesReply read(FriendlyByteBuf b) {
+			return new RandomRulesReply(b.readVarInt(), b.readVarInt(), b.readUtf(1024), b.readBoolean(),
+					b.isReadable() ? b.readBoolean() : null);
+		}
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	public record PickupOffer(long id, String item, int count, String language, int seconds, int passScore) implements ModPacket {
+		public static final ModPacketType<PickupOffer> TYPE = Packets.type("pickup_offer", (b, p) -> p.write(b), PickupOffer::read);
+		public void write(FriendlyByteBuf b) {
+			b.writeVarLong(id);
+			b.writeUtf(item, 32767);
+			b.writeVarInt(count);
+			b.writeUtf(language, 16);
+			b.writeVarInt(seconds);
+			b.writeVarInt(passScore);
+		}
+		static PickupOffer read(FriendlyByteBuf b) {
+			return new PickupOffer(b.readVarLong(), b.readUtf(32767), b.readVarInt(), b.readUtf(16), b.readVarInt(), b.readVarInt());
+		}
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	public record PickupAnswer(long id, int score) implements ModPacket {
+		public static final int READY = -1;
+		public static final int UNAVAILABLE = -2;
+		public static final ModPacketType<PickupAnswer> TYPE = Packets.type("pickup_answer", (b, p) -> p.write(b), PickupAnswer::read);
+		public void write(FriendlyByteBuf b) { b.writeVarLong(id); b.writeVarInt(score); }
+		static PickupAnswer read(FriendlyByteBuf b) { return new PickupAnswer(b.readVarLong(), b.readVarInt()); }
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	public record PickupStatus(long id, int status) implements ModPacket {
+		public static final int STARTED = 0, PASSED = 1, EXPIRED = 2, CANCELLED = 3;
+		public static final ModPacketType<PickupStatus> TYPE = Packets.type("pickup_status", (b, p) -> p.write(b), PickupStatus::read);
+		public void write(FriendlyByteBuf b) { b.writeVarLong(id); b.writeVarInt(status); }
+		static PickupStatus read(FriendlyByteBuf b) { return new PickupStatus(b.readVarLong(), b.readVarInt()); }
 		//? if >=1.20.5 {
 		@Override
 		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }

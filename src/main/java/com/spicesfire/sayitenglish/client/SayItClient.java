@@ -66,6 +66,10 @@ public final class SayItClient {
 		c.settingsScreen(SettingsScreen::new);
 
 		c.receivePacket(Packets.RandomRulesReply.TYPE, RandomAdminScreen::receive);
+		//? if fabric && >=1.21.5 && <1.21.6 {
+		/*c.receivePacket(Packets.PickupOffer.TYPE, RandomPickupScreen::open);
+		c.receivePacket(Packets.PickupStatus.TYPE, RandomPickupScreen::receive);
+		*///?}
 		c.receivePacket(Packets.Challenge.TYPE, ChallengeSession::start);
 		c.receivePacket(Packets.Sync.TYPE, s -> {
 			boolean first = !ChallengeSession.synced;
@@ -136,6 +140,11 @@ public final class SayItClient {
 			OthersHud.entries = java.util.List.of(); // left the server: its list goes with it
 			return;
 		}
+		//? if fabric && >=1.21.5 && <1.21.6 {
+		/*if (ClientCompat.currentScreen(mc) instanceof RandomPickupScreen) {
+			return;
+		}
+		*///?}
 		if (Microphone.deadSilent && !macHelpShown && Microphone.silentKey().endsWith("_mac")) {
 			// the Minecraft launcher never asks macOS for the microphone, so it is often missing from the list in
 			// System Settings: starting it from Terminal once makes macOS ask. Chat wraps the long text.

@@ -13,10 +13,8 @@ import java.util.UUID;
 /**
  * In-memory state machine for item challenges. All calls must occur on the server thread.
  *
- * <p>The caller transfers ownership of an item to this queue and must deliver every returned
- * resolution exactly once: SUCCESS and CANCELLED return the item; EXPIRED discards it. The
- * Minecraft integration must persist or return all held stacks before a disconnect, save, or
- * server shutdown. This class is not yet connected to item pickup or persistence.
+ * <p>The caller owns the item and applies each returned resolution once. The queue only stores
+ * the state needed to correlate an item with its challenge and deadline.
  *
  * <p>The timer is deliberately not started at enqueue time: the caller starts it only after the
  * client reports that the speech model and microphone are ready. Before then, cancel is safe.
@@ -99,6 +97,21 @@ public final class ItemChallengeQueue<T> {
 			return Optional.empty();
 		}
 		return Optional.of(removeHead(player, Outcome.EXPIRED));
+	}
+
+	/** Cancels only the current challenge, allowing later pickups to continue. */
+	public Optional<Resolution<T>> cancel(UUID player, long id) {
+		Entry<T> entry = head(player);
+		return entry == null || entry.id != id ? Optional.empty() : Optional.of(removeHead(player, Outcome.CANCELLED));
+	}
+
+	public int size(UUID player) {
+		Deque<Entry<T>> queue = queues.get(player);
+		return queue == null ? 0 : queue.size();
+	}
+
+	void clear() {
+		queues.clear();
 	}
 
 	/** On disconnect, missing model or other technical failure, return all held items without penalty. */

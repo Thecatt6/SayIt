@@ -592,5 +592,14 @@
   "sayitenglish.desc.fade_readings": "La riga di lettura sparisce per le parole che conosci (due ripassi superati). Tieni premuto il tasto sbircia per vederla.",
   "sayitenglish.quiz.listen": "Quale hai sentito?",
   "sayitenglish.quiz.listen_again": "Premi %s per risentirla",
-  "sayitenglish.quiz.bedtime": "Prima di dormire: tre domande veloci sulle tue parole."
+  "sayitenglish.quiz.bedtime": "Prima di dormire: tre domande veloci sulle tue parole.",
+  "sayitenglish.random.pickup": "Sfide alla raccolta · %s",
+  "sayitenglish.pickup.title": "Pronuncia per raccogliere",
+  "sayitenglish.pickup.subject": "%s × %s · %s",
+  "sayitenglish.pickup.play": "Ascolta la pronuncia",
+  "sayitenglish.pickup.time": "Microfono attivo · %s s · Minimo %s%%",
+  "sayitenglish.pickup.microphone": "Verifica del microfono…",
+  "sayitenglish.pickup.passed": "Sfida superata",
+  "sayitenglish.pickup.expired": "Tempo scaduto · Oggetto perso",
+  "sayitenglish.pickup.cancelled": "Sfida annullata · Nessuna penalità"
 }

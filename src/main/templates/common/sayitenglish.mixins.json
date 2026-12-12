@@ -4,7 +4,9 @@
 	"package": "com.spicesfire.sayitenglish.mixin",
 	"compatibilityLevel": "${mixin_java}",<% if (loader == "forge" && java_version == "17") { %>
 	"refmap": "${mod_id}.refmap.json",<% } %>
-	"mixins": [
+	"mixins": [<% if (loader == "fabric" && minecraft == "1.21.5") { %>
+		"PickupItemMixin",
+		"PickupHopperMixin"<% } %>
 	],
 	"client": [
 	],

@@ -47,6 +47,9 @@ public final class SayIt {
 		p.addToTab(TOOLS, () -> List.of(DICTIONARY));
 
 		p.clientboundPacket(Packets.RandomRulesReply.TYPE);
+		//? if fabric && >=1.21.5 && <1.21.6 {
+		/*RandomPickup.init();
+		*///?}
 		p.clientboundPacket(Packets.Challenge.TYPE);
 		p.clientboundPacket(Packets.Sync.TYPE);
 		p.clientboundPacket(Packets.AskLanguage.TYPE);
@@ -140,7 +143,7 @@ public final class SayIt {
 	}
 
 	/** Command blocks, functions, the console and operators (permission level 2). */
-	private static boolean gamemaster(net.minecraft.commands.CommandSourceStack source) {
+	static boolean gamemaster(net.minecraft.commands.CommandSourceStack source) {
 		//? if >1.21.10 {
 		return source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
 		//?} else {

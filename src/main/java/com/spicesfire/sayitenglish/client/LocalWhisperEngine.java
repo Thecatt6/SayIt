@@ -248,6 +248,11 @@ public final class LocalWhisperEngine implements SpeechEngine {
 	}
 
 	@Override
+	public synchronized boolean listening() {
+		return gate != null;
+	}
+
+	@Override
 	public synchronized void feed(byte[] pcm, int length) {
 		if (sink != null && gate != null) {
 			gate.feed(pcm, length);

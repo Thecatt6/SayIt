@@ -493,6 +493,16 @@ public final class ChallengeManager {
 			}
 			State s = state(player);
 			respawnDictionary(player, s);
+			//? if fabric && >=1.21.5 && <1.21.6 {
+			/*if (RandomPickup.enabled(player)) {
+				if (s.active != null) {
+					Platform.I.sendToPlayer(player, new Packets.Cancel(s.active.id()));
+					s.active = null;
+				}
+				s.queue.clear();
+				continue;
+			}
+			*///?}
 			if (s.progress.language == null) {
 				continue; // nothing is asked until a language has been chosen
 			}
