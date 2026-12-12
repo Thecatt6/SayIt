@@ -23,9 +23,12 @@ final class RandomPickupScreen extends Screen {
 	private final Packets.PickupOffer offer;
 	private final Item item;
 	private final Languages.Lang language;
-	private final String target;
+	private final String localWord;
+	private final String serverWord;
 	private final List<String> alternatives;
 	private final SpeechEngine engine;
+	private enum Route { CHOOSE, LOCAL, SERVER }
+	private Route route;
 	private boolean openingMic;
 	private boolean readySent;
 	private boolean answerSent;
@@ -37,34 +40,40 @@ final class RandomPickupScreen extends Screen {
 	private int resultTicks;
 
 	private RandomPickupScreen(Packets.PickupOffer offer, Item item, Languages.Lang language,
-			String target, List<String> alternatives) {
+			String localWord, String serverWord, List<String> alternatives) {
 		super(Component.translatable("sayitenglish.pickup.title"));
 		this.offer = offer;
 		this.item = item;
 		this.language = language;
-		this.target = target;
+		this.localWord = localWord;
+		this.serverWord = serverWord;
 		this.alternatives = alternatives;
 		this.engine = SpeechEngine.forConfig("offline", language.code());
+		this.route = serverWord.isBlank() ? Route.LOCAL : Route.CHOOSE;
 	}
 
 	static void open(Packets.PickupOffer offer) {
+		open(offer, "");
+	}
+
+	static void openVoice(Packets.PickupVoiceOffer offer) {
+		open(offer.pickup(), offer.word());
+	}
+
+	private static void open(Packets.PickupOffer offer, String serverWord) {
 		Minecraft mc = Minecraft.getInstance();
 		Screen current = ClientCompat.currentScreen(mc);
 		Item item = ChallengeManager.item(offer.item());
 		Languages.Lang language = Languages.of(offer.language());
-		if (item == null || !Languages.known(offer.language()) || !language.offline() || !ModelStore.installed(language)
+		if (item == null || !Languages.known(offer.language()) || !language.offline()
 				|| (current != null && !(current instanceof RandomPickupScreen))) {
 			send(offer.id(), Packets.PickupAnswer.UNAVAILABLE);
 			return;
 		}
 		var names = ClientLanguage.loadFrom(mc.getResourceManager(), language.mcFiles(), false);
 		String key = item.getDescriptionId();
-		if (!names.has(key)) {
-			send(offer.id(), Packets.PickupAnswer.UNAVAILABLE);
-			return;
-		}
-		String target = Words.clean(names.getOrDefault(key));
-		if (target.isBlank()) {
+		String target = names.has(key) && ModelStore.installed(language) ? Words.clean(names.getOrDefault(key)) : "";
+		if (target.isBlank() && serverWord.isBlank()) {
 			send(offer.id(), Packets.PickupAnswer.UNAVAILABLE);
 			return;
 		}
@@ -73,7 +82,7 @@ final class RandomPickupScreen extends Screen {
 				.stream().filter(names::has).map(k -> Words.clean(names.getOrDefault(k)))
 				.filter(word -> !word.isBlank() && !target.equals(word)).distinct().toList();
 		ChallengeSession.stop();
-		ClientCompat.openScreen(mc, new RandomPickupScreen(offer, item, language, target, alternatives));
+		ClientCompat.openScreen(mc, new RandomPickupScreen(offer, item, language, target, serverWord, alternatives));
 	}
 
 	static void receive(Packets.PickupStatus packet) {
@@ -82,6 +91,7 @@ final class RandomPickupScreen extends Screen {
 			return;
 		}
 		if (packet.status() == Packets.PickupStatus.STARTED) {
+			screen.readySent = true;
 			screen.remainingTicks = screen.offer.seconds() * 20;
 			return;
 		}
@@ -92,10 +102,31 @@ final class RandomPickupScreen extends Screen {
 
 	@Override
 	protected void init() {
-		addRenderableWidget(Button.builder(Component.literal("▶"), button -> Speaker.say(target, language.code()))
-				.bounds(width / 2 - 25, height / 2 + 42, 50, 20)
+		int x = width / 2, y = height / 2;
+		addRenderableWidget(Button.builder(Component.literal("▶"), button -> Speaker.say(word(), language.code()))
+				.bounds(x - 25, y + 42, 50, 20)
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("sayitenglish.pickup.play")))
-				.build());
+				.build()).active = route != Route.SERVER;
+		if (route == Route.CHOOSE) {
+			addRenderableWidget(Button.builder(Component.translatable("sayitenglish.pickup.use_server"), b -> {
+				select(Route.SERVER);
+				send(offer.id(), Packets.PickupAnswer.USE_SERVER_VOICE);
+			}).bounds(x - 146, y + 68, 142, 20)
+					.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("sayitenglish.pickup.voice_notice")))
+					.build());
+			addRenderableWidget(Button.builder(Component.translatable("sayitenglish.pickup.use_local"),
+					b -> select(Route.LOCAL)).bounds(x + 4, y + 68, 142, 20).build()).active = !localWord.isBlank();
+		}
+	}
+
+	private void select(Route selected) {
+		route = selected;
+		clearWidgets();
+		init();
+	}
+
+	private String word() {
+		return route == Route.LOCAL ? localWord : serverWord;
 	}
 
 	@Override
@@ -111,6 +142,9 @@ final class RandomPickupScreen extends Screen {
 		}
 		if (remainingTicks > 0) {
 			remainingTicks--;
+		}
+		if (route != Route.LOCAL) {
+			return;
 		}
 		if (!openingMic) {
 			engine.prepare(language.code());
@@ -135,7 +169,7 @@ final class RandomPickupScreen extends Screen {
 			return;
 		}
 		try {
-			engine.begin(new SpeechEngine.Request(language.code(), target, alternatives, this::guess));
+			engine.begin(new SpeechEngine.Request(language.code(), localWord, alternatives, this::guess));
 			if (engine.listening() && Microphone.start((pcm, size) -> {
 				lastAudio = System.nanoTime();
 				inputSeen |= !Speaker.busy() && Microphone.rms(pcm, size) > 0;
@@ -153,6 +187,7 @@ final class RandomPickupScreen extends Screen {
 		if (closed || Speaker.busy()) {
 			return;
 		}
+		String target = localWord;
 		boolean phonetic = language.english() || target.chars().allMatch(ch -> ch < 0x250);
 		int score = Scorer.score(guess.text(), target, phonetic);
 		if (language.code().equals("ja")) {
@@ -210,7 +245,7 @@ final class RandomPickupScreen extends Screen {
 
 	@Override
 	public boolean shouldCloseOnEsc() {
-		return !readySent || result >= 0;
+		return route == Route.SERVER || !readySent || result >= 0;
 	}
 
 	@Override
@@ -223,6 +258,7 @@ final class RandomPickupScreen extends Screen {
 		super.render(g, mouseX, mouseY, partialTick);
 		int x = width / 2;
 		int y = height / 2;
+		String target = word();
 		ClientCompat.centered(g, font, title.getString(), x, y - 64, 0xFFFFC94A);
 		String subject = Component.translatable("sayitenglish.pickup.subject",
 				offer.count(), new ItemStack(item).getHoverName(), language.selfName()).getString();
@@ -237,8 +273,14 @@ final class RandomPickupScreen extends Screen {
 			case Packets.PickupStatus.EXPIRED -> Component.translatable("sayitenglish.pickup.expired");
 			case Packets.PickupStatus.CANCELLED -> Component.translatable("sayitenglish.pickup.cancelled");
 			default -> {
+				if (route == Route.CHOOSE) {
+					yield Component.translatable("sayitenglish.pickup.voice_choice");
+				}
 				if (readySent) {
 					yield Component.translatable("sayitenglish.pickup.time", (remainingTicks + 19) / 20, offer.passScore());
+				}
+				if (route == Route.SERVER) {
+					yield Component.translatable("sayitenglish.pickup.voice_wait");
 				}
 				yield Component.translatable(openingMic ? "sayitenglish.pickup.microphone" : engine.statusKey());
 			}

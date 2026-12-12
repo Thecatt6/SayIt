@@ -51,8 +51,10 @@ public final class RandomAdmin {
 			RandomRulesStore store = store(player);
 			RandomChallengeRules rules = store.load();
 			boolean supportsPickup = false;
+			boolean supportsVoice = false;
 			//? if fabric && >=1.21.5 && <1.21.6 {
 			/*supportsPickup = Platform.I.canSendTo(player, Packets.PickupStatus.TYPE);
+			supportsVoice = supportsPickup && Platform.I.canSendTo(player, Packets.PickupVoiceOffer.TYPE);
 			*///?}
 			RandomChallengeRules updated = switch (request.action()) {
 				case 0 -> rules;
@@ -68,6 +70,13 @@ public final class RandomAdmin {
 					yield new RandomChallengeRules(rules.seconds(), rules.passScore(), rules.allowServerRecognition(),
 							rules.disabledLanguages(), Boolean.parseBoolean(request.value()));
 				}
+				case 5 -> {
+					if (!supportsVoice || !request.value().equals("true") && !request.value().equals("false")) {
+						throw new IllegalArgumentException("Invalid server recognition setting");
+					}
+					yield new RandomChallengeRules(rules.seconds(), rules.passScore(), Boolean.parseBoolean(request.value()),
+							rules.disabledLanguages(), rules.pickupChallenges());
+				}
 				default -> throw new IllegalArgumentException("Unknown action");
 			};
 			if (request.action() != 0) {
@@ -76,7 +85,8 @@ public final class RandomAdmin {
 			RULES.put(ChallengeManager.server(player), updated);
 			Platform.I.sendToPlayer(player, new Packets.RandomRulesReply(updated.seconds(), updated.passScore(),
 					String.join(",", new TreeSet<>(updated.disabledLanguages())), request.action() == 0,
-					supportsPickup ? updated.pickupChallenges() : null));
+					supportsPickup ? updated.pickupChallenges() : null,
+					supportsVoice ? updated.allowServerRecognition() : null));
 		} catch (IOException | IllegalArgumentException e) {
 			SayIt.LOGGER.warn("Could not update random challenge settings: {}", e.toString());
 			player.sendSystemMessage(Component.literal("Could not update random challenge settings: " + e.getMessage()));

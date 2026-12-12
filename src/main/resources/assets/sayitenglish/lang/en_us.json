@@ -638,5 +638,11 @@
   "sayitenglish.pickup.microphone": "Checking the microphone…",
   "sayitenglish.pickup.passed": "Challenge passed",
   "sayitenglish.pickup.expired": "Time expired · Item lost",
-  "sayitenglish.pickup.cancelled": "Challenge cancelled · No penalty"
+  "sayitenglish.pickup.cancelled": "Challenge cancelled · No penalty",
+  "sayitenglish.random.server_voice": "Server voice: %s",
+  "sayitenglish.pickup.use_server": "Use server voice chat",
+  "sayitenglish.pickup.use_local": "Use local recognition",
+  "sayitenglish.pickup.voice_choice": "Choose where your speech is processed",
+  "sayitenglish.pickup.voice_notice": "SayIt processes voice chat audio in server memory for this challenge. Normal voice chat still applies.",
+  "sayitenglish.pickup.voice_wait": "Waiting for speech in Simple Voice Chat…"
 }

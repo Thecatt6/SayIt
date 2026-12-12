@@ -24,6 +24,7 @@ import com.spicesfire.sayitenglish.Languages;
 import com.spicesfire.sayitenglish.SayIt;
 import com.spicesfire.sayitenglish.VoskModelArchive;
 import com.spicesfire.sayitenglish.platform.Platform;
+import com.spicesfire.sayitenglish.speech.VoskRaw;
 import com.sun.jna.Pointer;
 
 /**

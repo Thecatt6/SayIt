@@ -103,7 +103,14 @@ public final class RandomAdminScreen extends Screen {
 			var label = Component.translatable("sayitenglish.random.pickup",
 					Component.translatable(rules.pickup() ? "options.on" : "options.off"));
 			addRenderableWidget(Button.builder(label, b -> send(4, Boolean.toString(!rules.pickup())))
-					.bounds(x + 40, top + 165, 220, 20).build());
+					.bounds(rules.serverRecognition() == null ? x + 40 : x, top + 165,
+							rules.serverRecognition() == null ? 220 : 148, 20).build());
+		}
+		if (rules.serverRecognition() != null) {
+			var label = Component.translatable("sayitenglish.random.server_voice",
+					Component.translatable(rules.serverRecognition() ? "options.on" : "options.off"));
+			addRenderableWidget(Button.builder(label, b -> send(5, Boolean.toString(!rules.serverRecognition())))
+					.bounds(x + 152, top + 165, 148, 20).build());
 		}
 	}
 

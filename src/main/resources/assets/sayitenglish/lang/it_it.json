@@ -601,5 +601,11 @@
   "sayitenglish.pickup.microphone": "Verifica del microfono…",
   "sayitenglish.pickup.passed": "Sfida superata",
   "sayitenglish.pickup.expired": "Tempo scaduto · Oggetto perso",
-  "sayitenglish.pickup.cancelled": "Sfida annullata · Nessuna penalità"
+  "sayitenglish.pickup.cancelled": "Sfida annullata · Nessuna penalità",
+  "sayitenglish.random.server_voice": "Voce sul server: %s",
+  "sayitenglish.pickup.use_server": "Usa chat vocale server",
+  "sayitenglish.pickup.use_local": "Usa riconoscimento locale",
+  "sayitenglish.pickup.voice_choice": "Scegli dove elaborare la voce",
+  "sayitenglish.pickup.voice_notice": "SayIt elabora in RAM sul server la voce di questa sfida. La chat vocale continua a funzionare normalmente.",
+  "sayitenglish.pickup.voice_wait": "Parla tramite Simple Voice Chat…"
 }

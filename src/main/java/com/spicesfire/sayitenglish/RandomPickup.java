@@ -10,6 +10,7 @@ import java.util.WeakHashMap;
 
 import com.spicesfire.sayitenglish.platform.Platform;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +36,7 @@ public final class RandomPickup {
 		}
 	}
 
-	private record Offer(long id, long pendingDeadline) { }
+	private record Offer(long id, long pendingDeadline, PickupVoice.Target target, PickupVoice.Session voice) { }
 	private record Released(UUID player, ItemStack original, int amount) { }
 
 	private RandomPickup() { }
@@ -44,6 +45,7 @@ public final class RandomPickup {
 		Platform p = Platform.I;
 		p.clientboundPacket(Packets.PickupOffer.TYPE);
 		p.clientboundPacket(Packets.PickupStatus.TYPE);
+		p.clientboundPacket(Packets.PickupVoiceOffer.TYPE);
 		p.serverboundPacket(Packets.PickupAnswer.TYPE, RandomPickup::answer);
 		p.onServerTickEnd(RandomPickup::tick);
 		p.onLeave(RandomPickup::leave);
@@ -52,6 +54,7 @@ public final class RandomPickup {
 			OFFERS.clear();
 			HELD.clear();
 			RELEASED.clear();
+			PickupVoice.clear();
 		});
 	}
 
@@ -150,15 +153,45 @@ public final class RandomPickup {
 			}
 			Offer offer = OFFERS.get(id);
 			if (offer == null) {
-				OFFERS.put(id, new Offer(current.id(), now + PREPARATION_TICKS));
-				Platform.I.sendToPlayer(player, new Packets.PickupOffer(current.id(),
-						ChallengeManager.itemId(slot.original().getItem()), slot.amount(), current.language(),
-						slot.rules().seconds(), slot.rules().passScore()));
-			} else if (!current.started() && now >= offer.pendingDeadline()) {
-				QUEUE.cancel(id, current.id()).ifPresent(result -> resolve(player, result));
-			} else {
-				QUEUE.expire(id, now).ifPresent(result -> resolve(player, result));
+				notifyPickup(player, current, now);
+				continue;
 			}
+			if (!current.started() && now >= offer.pendingDeadline()) {
+				QUEUE.cancel(id, current.id()).ifPresent(result -> resolve(player, result));
+				continue;
+			}
+			if (offer.voice() != null) {
+				if (offer.voice().failed() || !RandomAdmin.rules(player).allowServerRecognition()) {
+					QUEUE.cancel(id, current.id()).ifPresent(result -> resolve(player, result));
+					continue;
+				}
+				if (offer.voice().ready() && !current.started()) {
+					start(player, current.id(), now, slot.rules().seconds());
+				}
+				if (offer.voice().score() >= slot.rules().passScore()) {
+					QUEUE.answer(id, current.id(), now).ifPresent(result -> resolve(player, result));
+					continue;
+				}
+			}
+			QUEUE.expire(id, now).ifPresent(result -> resolve(player, result));
+		}
+	}
+
+	private static void notifyPickup(ServerPlayer player, ItemChallengeQueue.Challenge<Held> current, long now) {
+		Held slot = current.item();
+		var item = slot.original().getItem();
+		var itemId = BuiltInRegistries.ITEM.getKey(item);
+		var pickup = new Packets.PickupOffer(current.id(), itemId.toString(), slot.amount(), current.language(),
+				slot.rules().seconds(), slot.rules().passScore());
+		PickupVoice.Target target = null;
+		if (slot.rules().allowServerRecognition() && Platform.I.canSendTo(player, Packets.PickupVoiceOffer.TYPE)) {
+			target = PickupVoice.target(player.getUUID(), itemId.getNamespace(), item.getDescriptionId(), current.language());
+		}
+		OFFERS.put(player.getUUID(), new Offer(current.id(), now + PREPARATION_TICKS, target, null));
+		if (target == null) {
+			Platform.I.sendToPlayer(player, pickup);
+		} else {
+			Platform.I.sendToPlayer(player, new Packets.PickupVoiceOffer(pickup, target.text()));
 		}
 	}
 
@@ -177,12 +210,28 @@ public final class RandomPickup {
 			return;
 		}
 		long now = ChallengeManager.server(player).getTickCount();
-		if (packet.score() == Packets.PickupAnswer.READY && now < offer.pendingDeadline()) {
-			if (QUEUE.start(id, packet.id(), now, slot.rules().seconds() * 20L)) {
-				sendStatus(player, packet.id(), Packets.PickupStatus.STARTED);
+		if (offer.voice() != null) {
+			return;
+		}
+		if (packet.score() == Packets.PickupAnswer.USE_SERVER_VOICE && !current.started()
+				&& now < offer.pendingDeadline() && offer.target() != null) {
+			var voice = RandomAdmin.rules(player).allowServerRecognition()
+					? PickupVoice.start(id, offer.target(), slot.rules().passScore()) : null;
+			if (voice == null) {
+				QUEUE.cancel(id, current.id()).ifPresent(result -> resolve(player, result));
+			} else {
+				OFFERS.put(id, new Offer(offer.id(), offer.pendingDeadline(), offer.target(), voice));
 			}
+		} else if (packet.score() == Packets.PickupAnswer.READY && now < offer.pendingDeadline()) {
+			start(player, packet.id(), now, slot.rules().seconds());
 		} else if (packet.score() >= slot.rules().passScore() && packet.score() <= 100) {
 			QUEUE.answer(id, packet.id(), now).ifPresent(result -> resolve(player, result));
+		}
+	}
+
+	private static void start(ServerPlayer player, long id, long now, int seconds) {
+		if (QUEUE.start(player.getUUID(), id, now, seconds * 20L)) {
+			sendStatus(player, id, Packets.PickupStatus.STARTED);
 		}
 	}
 
@@ -193,7 +242,7 @@ public final class RandomPickup {
 		Offer offer = OFFERS.get(result.player());
 		boolean announced = offer != null && offer.id() == result.id();
 		if (announced) {
-			OFFERS.remove(result.player());
+			closeOffer(result.player());
 		}
 		int status = Packets.PickupStatus.CANCELLED;
 		if (slot.intact()) {
@@ -262,7 +311,14 @@ public final class RandomPickup {
 			HELD.remove(slot.entity());
 			RELEASED.put(slot.entity(), new Released(result.player(), slot.original(), slot.amount()));
 		}
-		OFFERS.remove(player.getUUID());
+		closeOffer(player.getUUID());
+	}
+
+	private static void closeOffer(UUID player) {
+		Offer offer = OFFERS.remove(player);
+		if (offer != null && offer.voice() != null) {
+			offer.voice().close();
+		}
 	}
 }
 *///?}

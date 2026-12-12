@@ -20,6 +20,12 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
     modCompileOnly(property("deps.modmenu").toString())
+    if (name == "1.21.5-fabric") {
+        modCompileOnly("maven.modrinth:9eGKb6K1:suJqF5xU")
+        if (providers.gradleProperty("sayitVoiceChatTest").isPresent) {
+            modRuntimeOnly("maven.modrinth:9eGKb6K1:suJqF5xU")
+        }
+    }
 }
 
 // Test oyunu hep aynı oyuncu adıyla açılsın (dünya verisi aynı oyuncuya bağlı kalır).

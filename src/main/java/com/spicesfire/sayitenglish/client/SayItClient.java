@@ -69,6 +69,7 @@ public final class SayItClient {
 		//? if fabric && >=1.21.5 && <1.21.6 {
 		/*c.receivePacket(Packets.PickupOffer.TYPE, RandomPickupScreen::open);
 		c.receivePacket(Packets.PickupStatus.TYPE, RandomPickupScreen::receive);
+		c.receivePacket(Packets.PickupVoiceOffer.TYPE, RandomPickupScreen::openVoice);
 		*///?}
 		c.receivePacket(Packets.Challenge.TYPE, ChallengeSession::start);
 		c.receivePacket(Packets.Sync.TYPE, s -> {

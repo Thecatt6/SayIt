@@ -83,7 +83,8 @@ public final class Packets {
 	}
 
 	/** Server-owned snapshot for the experimental admin menu. */
-	public record RandomRulesReply(int seconds, int passScore, String disabled, boolean open, Boolean pickup) implements ModPacket {
+	public record RandomRulesReply(int seconds, int passScore, String disabled, boolean open, Boolean pickup,
+			Boolean serverRecognition) implements ModPacket {
 		public static final ModPacketType<RandomRulesReply> TYPE = Packets.type("random_rules_reply", (b, p) -> p.write(b), RandomRulesReply::read);
 		public void write(FriendlyByteBuf b) {
 			b.writeVarInt(seconds);
@@ -93,10 +94,13 @@ public final class Packets {
 			if (pickup != null) {
 				b.writeBoolean(pickup);
 			}
+			if (serverRecognition != null) {
+				b.writeBoolean(serverRecognition);
+			}
 		}
 		static RandomRulesReply read(FriendlyByteBuf b) {
 			return new RandomRulesReply(b.readVarInt(), b.readVarInt(), b.readUtf(1024), b.readBoolean(),
-					b.isReadable() ? b.readBoolean() : null);
+					b.isReadable() ? b.readBoolean() : null, b.isReadable() ? b.readBoolean() : null);
 		}
 		//? if >=1.20.5 {
 		@Override
@@ -132,9 +136,24 @@ public final class Packets {
 	public record PickupAnswer(long id, int score) implements ModPacket {
 		public static final int READY = -1;
 		public static final int UNAVAILABLE = -2;
+		public static final int USE_SERVER_VOICE = -3;
 		public static final ModPacketType<PickupAnswer> TYPE = Packets.type("pickup_answer", (b, p) -> p.write(b), PickupAnswer::read);
 		public void write(FriendlyByteBuf b) { b.writeVarLong(id); b.writeVarInt(score); }
 		static PickupAnswer read(FriendlyByteBuf b) { return new PickupAnswer(b.readVarLong(), b.readVarInt()); }
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	public record PickupVoiceOffer(PickupOffer pickup, String word) implements ModPacket {
+		public static final ModPacketType<PickupVoiceOffer> TYPE = Packets.type("pickup_voice_offer",
+				(b, p) -> p.write(b), PickupVoiceOffer::read);
+		public void write(FriendlyByteBuf b) { pickup.write(b); b.writeUtf(word, 256); }
+		static PickupVoiceOffer read(FriendlyByteBuf b) { return new PickupVoiceOffer(PickupOffer.read(b), b.readUtf(256)); }
 		//? if >=1.20.5 {
 		@Override
 		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
