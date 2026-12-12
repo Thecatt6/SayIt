@@ -40,6 +40,7 @@ val randomChallengeChecks = listOf(
     "RandomRulesStoreTest",
     "ItemChallengeQueueTest",
     "EscrowJournalTest",
+    "VoskModelArchiveTest",
 ).map { checkClass ->
     tasks.register<JavaExec>("run$checkClass") {
         group = "verification"

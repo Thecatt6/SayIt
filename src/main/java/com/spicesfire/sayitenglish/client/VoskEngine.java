@@ -9,15 +9,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -26,6 +22,7 @@ import com.google.gson.JsonParser;
 import com.spicesfire.sayitenglish.Config;
 import com.spicesfire.sayitenglish.Languages;
 import com.spicesfire.sayitenglish.SayIt;
+import com.spicesfire.sayitenglish.VoskModelArchive;
 import com.spicesfire.sayitenglish.platform.Platform;
 import com.sun.jna.Pointer;
 
@@ -120,7 +117,7 @@ public final class VoskEngine implements SpeechEngine {
 			Path dir = modelsDir(normal);
 			Files.createDirectories(dir);
 			Path modelDir = dir.resolve(name);
-			if (!dir.equals(normal) && !Files.exists(modelDir) && Files.exists(normal.resolve(name).resolve(".sayitenglish-ok"))) {
+			if (!dir.equals(normal) && !Files.exists(modelDir) && VoskModelArchive.hasRequiredFiles(normal.resolve(name))) {
 				// downloaded by an older version into a folder Vosk cannot open: moved instead of downloaded again
 				try {
 					Files.move(normal.resolve(name), modelDir);
@@ -128,9 +125,7 @@ public final class VoskEngine implements SpeechEngine {
 					SayIt.LOGGER.warn("Could not move the speech model, downloading it again: {}", e.toString());
 				}
 			}
-			Path done = modelDir.resolve(".sayitenglish-ok");
-			// 1.0.0 unpacked the English model without the marker: an existing "am" folder counts too
-			if (!Files.exists(done) && !Files.isDirectory(modelDir.resolve("am"))) {
+			if (!VoskModelArchive.hasRequiredFiles(modelDir)) {
 				String url = Config.get().voskModelBase + name + ".zip";
 				Path manual = dir.resolve(name + ".zip");
 				if (!Files.exists(manual) && Files.exists(normal.resolve(name + ".zip"))) {
@@ -141,7 +136,7 @@ public final class VoskEngine implements SpeechEngine {
 						// downloaded by the player and put in the folder ("I'll do it myself")
 						SayIt.LOGGER.info("Unpacking the speech model the player put in the folder: {}", manual);
 						// Preserve distributed archives: AutoModpack may manage this file.
-						unzipModel(manual, dir, name);
+						VoskModelArchive.install(manual, dir, name);
 					} else if (!DownloadAsk.allowed()) {
 						waiting = true;
 						failKey = "sayitenglish.hud.model_ask";
@@ -150,7 +145,7 @@ public final class VoskEngine implements SpeechEngine {
 						DownloadAsk.need(new DownloadAsk.Request(language, url, "40-90 MB", dir, name + ".zip"));
 						return;
 					} else {
-						download(url, dir);
+						download(url, dir, name);
 					}
 					waiting = false;
 				} catch (IOException | InterruptedException e) {
@@ -161,7 +156,6 @@ public final class VoskEngine implements SpeechEngine {
 					SayIt.LOGGER.error("Could not download the speech model (retrying in 30 s): {}", e.toString());
 					return;
 				}
-				Files.writeString(done, "ok");
 			}
 			phase = Phase.LOADING;
 			Pointer fresh = VoskRaw.loadModel(modelDir.toString());
@@ -232,8 +226,7 @@ public final class VoskEngine implements SpeechEngine {
 			modelsDir = modelsDir(normal);
 		}
 		Path d = modelsDir.resolve(name);
-		return Files.exists(d.resolve(".sayitenglish-ok")) || Files.isDirectory(d.resolve("am"))
-				|| Files.exists(normal.resolve(name).resolve(".sayitenglish-ok"))
+		return VoskModelArchive.hasRequiredFiles(d) || VoskModelArchive.hasRequiredFiles(normal.resolve(name))
 				|| Files.isRegularFile(normal.resolve(name + ".zip"))
 				|| Files.isRegularFile(modelsDir.resolve(name + ".zip"));
 	}
@@ -247,7 +240,7 @@ public final class VoskEngine implements SpeechEngine {
 		return true;
 	}
 
-	private void download(String url, Path dir) throws IOException, InterruptedException {
+	private void download(String url, Path dir, String name) throws IOException, InterruptedException {
 		phase = Phase.DOWNLOADING;
 		percent = 0;
 		SayIt.LOGGER.info("Downloading the speech model from {}", url);
@@ -272,60 +265,10 @@ public final class VoskEngine implements SpeechEngine {
 				}
 			}
 		}
-		unzipModel(zip, dir, Path.of(url.substring(url.lastIndexOf('/') + 1)).getFileName().toString().replaceAll("\\.zip$", ""));
-		Files.deleteIfExists(zip);
-	}
-
-	/** Unpacks a model zip; entries must stay inside the models folder. */
-	/**
-	 * 1.3.5: unpacks a model zip so that the model ends up in dir/name, whatever the zip's own folder is called
-	 * (or when its files sit at the top with no folder at all).
-	 */
-	static void unzipModel(Path zip, Path dir, String name) throws IOException {
-		java.util.Set<String> tops = new java.util.HashSet<>();
-		boolean loose = false;
-		try (ZipInputStream z = new ZipInputStream(Files.newInputStream(zip))) {
-			ZipEntry e;
-			while ((e = z.getNextEntry()) != null) {
-				String n = e.getName().replace('\\', '/');
-				int slash = n.indexOf('/');
-				if (slash > 0) {
-					tops.add(n.substring(0, slash));
-				} else if (!e.isDirectory()) {
-					loose = true;
-				}
-			}
-		}
-		Path target = dir.resolve(name);
-		if (loose || tops.isEmpty()) {
-			Files.createDirectories(target);
-			unzip(zip, target);
-			return;
-		}
-		unzip(zip, dir);
-		if (!Files.isDirectory(target) && tops.size() == 1) {
-			Files.move(dir.resolve(tops.iterator().next()), target);
-		}
-	}
-
-	private static void unzip(Path zip, Path dir) throws IOException {
-		try (ZipInputStream z = new ZipInputStream(Files.newInputStream(zip))) {
-			ZipEntry e;
-			while ((e = z.getNextEntry()) != null) {
-				Path target = dir.resolve(e.getName()).normalize();
-				if (!target.startsWith(dir)) {
-					continue;
-				}
-				if (e.isDirectory()) {
-					Files.createDirectories(target);
-				} else {
-					Files.createDirectories(target.getParent());
-					Files.copy(z, target, StandardCopyOption.REPLACE_EXISTING);
-				}
-			}
-		}
-		try (Stream<Path> s = Files.list(dir)) {
-			SayIt.LOGGER.info("Speech model unpacked: {}", s.map(p -> p.getFileName().toString()).toList());
+		try {
+			VoskModelArchive.install(zip, dir, name);
+		} finally {
+			Files.deleteIfExists(zip);
 		}
 	}
 

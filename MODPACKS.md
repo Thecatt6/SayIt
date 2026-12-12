@@ -66,6 +66,8 @@ The original world item stays in its chunk while a challenge is queued or runnin
 the reservation back into the world. The final inventory transfer and chunk save still use separate Minecraft
 storage, so a crash during settlement can roll back one before the other. Test on a disposable world.
 
+The local recognizer reports a score to the server. A modified client can report a false score.
+
 For multiplayer verification, try a stack with custom components and a partially full inventory, then test multiple
 rapid pickups and a second player touching a reserved stack. Verify an accepted answer, timeout, model failure,
 death, disconnection, and restart. Also check that a non-operator cannot change the rules.

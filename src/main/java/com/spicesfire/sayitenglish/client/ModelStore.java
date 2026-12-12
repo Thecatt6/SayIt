@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 import com.spicesfire.sayitenglish.Config;
 import com.spicesfire.sayitenglish.Languages;
 import com.spicesfire.sayitenglish.SayIt;
+import com.spicesfire.sayitenglish.VoskModelArchive;
 import com.spicesfire.sayitenglish.platform.Platform;
 
 /**
@@ -110,9 +111,8 @@ final class ModelStore {
 					Files.createDirectories(dir);
 					Path zip = dir.resolve(l.voskModel() + ".zip.part");
 					fetch(url, zip, l.code());
-					VoskEngine.unzipModel(zip, dir, l.voskModel());
+					VoskModelArchive.install(zip, dir, l.voskModel());
 					Files.deleteIfExists(zip);
-					Files.writeString(dir.resolve(l.voskModel()).resolve(".sayitenglish-ok"), "ok");
 				} else {
 					Path dir = folder();
 					Files.createDirectories(dir);
@@ -176,9 +176,6 @@ final class ModelStore {
 			if (!l.voskModel().isEmpty()) {
 				Path dir = VoskEngine.modelsDir(folder());
 				Files.deleteIfExists(dir.resolve(l.voskModel() + ".zip.part"));
-				if (!Files.exists(dir.resolve(l.voskModel()).resolve(".sayitenglish-ok"))) {
-					deleteTree(dir.resolve(l.voskModel()));
-				}
 			} else {
 				String url = l.whisperModel();
 				Path file = folder().resolve("whisper-" + l.code() + "-" + url.substring(url.lastIndexOf('/') + 1));

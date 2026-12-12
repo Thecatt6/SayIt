@@ -26,7 +26,7 @@ public final class RandomPickup {
 	private static final Random RANDOM = new Random();
 	private static final ItemChallengeQueue<Held> QUEUE = new ItemChallengeQueue<>();
 	private static final Map<ItemEntity, Held> HELD = new IdentityHashMap<>();
-	private static final Map<ItemEntity, UUID> RELEASED = new WeakHashMap<>();
+	private static final Map<ItemEntity, Released> RELEASED = new WeakHashMap<>();
 	private static final Map<UUID, Offer> OFFERS = new HashMap<>();
 
 	private record Held(ItemEntity entity, ItemStack original, int amount, RandomChallengeRules rules) {
@@ -36,6 +36,7 @@ public final class RandomPickup {
 	}
 
 	private record Offer(long id, long pendingDeadline) { }
+	private record Released(UUID player, ItemStack original, int amount) { }
 
 	private RandomPickup() { }
 
@@ -66,11 +67,25 @@ public final class RandomPickup {
 
 	// Called at Inventory.add, after vanilla has checked pickup delay and item ownership.
 	public static boolean reserve(ItemEntity entity, ServerPlayer player) {
-		if (player.isCreative() || player.isSpectator() || !player.isAlive() || !enabled(player)
-				|| player.getUUID().equals(RELEASED.get(entity))) {
+		if (player.isCreative() || player.isSpectator() || !player.isAlive() || !enabled(player)) {
 			return false;
 		}
 		ItemStack item = entity.getItem();
+		Released released = RELEASED.get(entity);
+		if (released != null && !ItemStack.isSameItemSameComponents(item, released.original())) {
+			RELEASED.remove(entity);
+			released = null;
+		}
+		if (released != null && released.player().equals(player.getUUID())) {
+			int amount = Math.min(released.amount(), item.getCount());
+			int accepted = give(player, entity, amount);
+			if (accepted == amount) {
+				RELEASED.remove(entity);
+			} else {
+				RELEASED.put(entity, new Released(released.player(), released.original(), amount - accepted));
+			}
+			return true;
+		}
 		int amount = capacity(player.getInventory(), item);
 		if (amount == 0) {
 			return false;
@@ -190,10 +205,10 @@ public final class RandomPickup {
 					int accepted = 0;
 					if (player.isAlive() && !player.isCreative() && !player.isSpectator()
 							&& player.level() == entity.level()) {
-						accepted = give(player, slot);
+						accepted = give(player, entity, slot.amount());
 					}
 					if (accepted < slot.amount()) {
-						RELEASED.put(entity, result.player());
+						RELEASED.put(entity, new Released(result.player(), slot.original(), slot.amount() - accepted));
 					}
 					if (result.outcome() == ItemChallengeQueue.Outcome.SUCCESS) {
 						status = Packets.PickupStatus.PASSED;
@@ -206,15 +221,15 @@ public final class RandomPickup {
 		}
 	}
 
-	private static int give(ServerPlayer player, Held slot) {
-		ItemEntity entity = slot.entity();
-		ItemStack toGive = slot.original().copyWithCount(slot.amount());
+	private static int give(ServerPlayer player, ItemEntity entity, int amount) {
+		ItemStack toGive = entity.getItem().copyWithCount(amount);
+		var item = toGive.getItem();
 		player.getInventory().add(toGive);
-		int accepted = slot.amount() - toGive.getCount();
+		int accepted = amount - toGive.getCount();
 		if (accepted > 0) {
 			player.take(entity, accepted);
 			consume(entity, accepted);
-			player.awardStat(Stats.ITEM_PICKED_UP.get(slot.original().getItem()), accepted);
+			player.awardStat(Stats.ITEM_PICKED_UP.get(item), accepted);
 			player.onItemPickup(entity);
 		}
 		return accepted;
@@ -244,8 +259,9 @@ public final class RandomPickup {
 	static void leave(ServerPlayer player) {
 		// The player save can precede this callback. Release to the world instead of editing their inventory.
 		for (var result : QUEUE.cancelAll(player.getUUID())) {
-			HELD.remove(result.item().entity());
-			RELEASED.put(result.item().entity(), result.player());
+			Held slot = result.item();
+			HELD.remove(slot.entity());
+			RELEASED.put(slot.entity(), new Released(result.player(), slot.original(), slot.amount()));
 		}
 		OFFERS.remove(player.getUUID());
 	}
