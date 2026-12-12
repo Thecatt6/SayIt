@@ -37,6 +37,9 @@ class Model:
             raise ValueError(f"Unexpected size: {file}")
         if self.kind == "vosk":
             with zipfile.ZipFile(file) as archive:
+                corrupt = archive.testzip()
+                if corrupt is not None:
+                    raise ValueError(f"Corrupt Vosk ZIP member: {corrupt}")
                 files = set()
                 for entry in archive.infolist():
                     name = PurePosixPath(entry.filename.replace("\\", "/"))

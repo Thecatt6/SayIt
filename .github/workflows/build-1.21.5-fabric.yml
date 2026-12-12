@@ -42,6 +42,8 @@ jobs:
       - name: Build and collect the release JAR
         run: bash gradlew :1.21.5-fabric:buildAndCollect :1.21.5-fabric:runGameTest --no-daemon
       - name: Test the client in a temporary world
+        env:
+          ALSOFT_DRIVERS: 'null'
         run: |
           export SAYIT_TTS_FIXTURE="$RUNNER_TEMP/vits-piper-en_US-lessac-medium-int8.tar.bz2"
           curl --fail --location --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium-int8.tar.bz2 -o "$SAYIT_TTS_FIXTURE"

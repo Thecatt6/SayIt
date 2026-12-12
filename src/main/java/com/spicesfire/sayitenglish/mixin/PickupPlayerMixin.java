@@ -2,8 +2,10 @@ package com.spicesfire.sayitenglish.mixin;
 
 //? if fabric && >=1.21.5 && <1.21.6 {
 /*import com.spicesfire.sayitenglish.PickupRecovery;
+import com.spicesfire.sayitenglish.RandomPickup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,6 +42,11 @@ abstract class PickupPlayerMixin implements PickupRecovery.Recipient {
 	@Inject(method = "restoreFrom", at = @At("TAIL"))
 	private void sayItKeepReceiptOnRespawn(ServerPlayer previous, boolean keepEverything, CallbackInfo ci) {
 		sayItLastReceipt = ((PickupRecovery.Recipient) previous).sayItReceipt();
+	}
+
+	@Inject(method = "die", at = @At("HEAD"))
+	private void sayItReleasePickupsOnDeath(DamageSource source, CallbackInfo ci) {
+		RandomPickup.playerDied((ServerPlayer) (Object) this);
 	}
 }
 *///?}

@@ -87,12 +87,21 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 		properties.setProperty("server-ip", "127.0.0.1");
 		properties.setProperty("online-mode", "false");
 		try (var server = context.worldBuilder().createServer(properties); var connection = server.connect()) {
-			context.runOnClient(mc -> ClientPlatform.I.sendToServer(new Packets.RandomRulesRequest(5, "true")));
+			boolean previous = server.computeOnServer(instance -> {
+				var player = instance.getPlayerList().getPlayers().getFirst();
+				// Fabric's test connection grants operator privileges to its test player.
+				instance.getPlayerList().setAllowCommandsForAllPlayers(false);
+				instance.getPlayerList().deop(player.getGameProfile());
+				if (SayIt.gamemaster(player.createCommandSourceStack())) {
+					throw new AssertionError("The test player still has operator privileges");
+				}
+				return RandomAdmin.rules(player).allowServerRecognition();
+			});
+			context.runOnClient(mc -> ClientPlatform.I.sendToServer(new Packets.RandomRulesRequest(5, Boolean.toString(!previous))));
 			context.waitTicks(10);
 			server.runOnServer(instance -> {
 				var player = instance.getPlayerList().getPlayers().getFirst();
-				if (SayIt.gamemaster(player.createCommandSourceStack())
-						|| RandomAdmin.rules(player).allowServerRecognition()) {
+				if (RandomAdmin.rules(player).allowServerRecognition() != previous) {
 					throw new AssertionError("A normal player can change the server recognition rules");
 				}
 			});

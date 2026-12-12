@@ -314,6 +314,14 @@ public final class RandomPickup {
 		closeOffer(player.getUUID());
 	}
 
+	public static void playerDied(ServerPlayer player) {
+		Offer offer = OFFERS.get(player.getUUID());
+		leave(player);
+		if (offer != null) {
+			sendStatus(player, offer.id(), Packets.PickupStatus.CANCELLED);
+		}
+	}
+
 	private static void closeOffer(UUID player) {
 		Offer offer = OFFERS.remove(player);
 		if (offer != null && offer.voice() != null) {
