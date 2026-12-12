@@ -65,6 +65,7 @@ public final class SayItClient {
 		c.onScreenDrawn(ChallengeHud::overScreen);
 		c.settingsScreen(SettingsScreen::new);
 
+		c.receivePacket(Packets.RandomRulesReply.TYPE, RandomAdminScreen::receive);
 		c.receivePacket(Packets.Challenge.TYPE, ChallengeSession::start);
 		c.receivePacket(Packets.Sync.TYPE, s -> {
 			boolean first = !ChallengeSession.synced;

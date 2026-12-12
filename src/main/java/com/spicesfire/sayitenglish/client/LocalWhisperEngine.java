@@ -114,6 +114,10 @@ public final class LocalWhisperEngine implements SpeechEngine {
 		if (!Files.isDirectory(dir)) {
 			return false;
 		}
+		// AutoModpack can distribute the upstream model under its original filename.
+		if (Files.isRegularFile(dir.resolve(name))) {
+			return true;
+		}
 		try (var files = Files.list(dir)) {
 			return files.anyMatch(f -> f.getFileName().toString().startsWith("whisper-")
 					&& f.getFileName().toString().endsWith("-" + name) && sameSource(f, url));
@@ -140,9 +144,9 @@ public final class LocalWhisperEngine implements SpeechEngine {
 			}
 			if (!Files.exists(file)) {
 				Path manual = dir.resolve(name);
-				if (Files.exists(manual)) {
-					// downloaded by the player and put in the folder ("I'll do it myself")
-					Files.move(manual, file, StandardCopyOption.REPLACE_EXISTING);
+				if (Files.isRegularFile(manual)) {
+					// Use the distributed file in place: renaming it makes AutoModpack download it again.
+					file = manual;
 				} else if (!DownloadAsk.allowed()) {
 					waiting = true;
 					retryAt = System.currentTimeMillis() + 3000;
@@ -151,8 +155,8 @@ public final class LocalWhisperEngine implements SpeechEngine {
 					return;
 				} else {
 					download(url, file);
+					Files.writeString(file.resolveSibling(file.getFileName() + ".url"), url);
 				}
-				Files.writeString(file.resolveSibling(file.getFileName() + ".url"), url);
 			}
 			waiting = false;
 			phase = Phase.LOADING;

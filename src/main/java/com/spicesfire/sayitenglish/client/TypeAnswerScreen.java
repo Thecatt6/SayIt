@@ -39,6 +39,9 @@ public class TypeAnswerScreen extends Screen {
 				.bounds(x, y + 26, 118, 20).build());
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
 				.bounds(x + 122, y + 26, 118, 20).build());
+		// Use the same playback path as the listen key, including recall-mode restrictions.
+		this.addRenderableWidget(Button.builder(Component.translatableWithFallback("sayitenglish.type.play", "Play pronunciation"),
+				b -> SayItClient.listen(false)).bounds(x + 60, y + 50, 120, 20).build());
 		this.setInitialFocus(box);
 	}
 

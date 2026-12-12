@@ -76,6 +76,18 @@ final class ModelStore {
 		if (!installed(l) || PROGRESS.containsKey(l.code())) {
 			return false;
 		}
+		// Raw upstream files can be managed by AutoModpack: never delete them from this menu.
+		if (!l.voskModel().isEmpty()) {
+			String zip = l.voskModel() + ".zip";
+			if (Files.isRegularFile(folder().resolve(zip)) || Files.isRegularFile(VoskEngine.modelsDir(folder()).resolve(zip))) {
+				return false;
+			}
+		} else {
+			String url = l.whisperModel();
+			if (Files.isRegularFile(folder().resolve(url.substring(url.lastIndexOf('/') + 1)))) {
+				return false;
+			}
+		}
 		Languages.Lang now = Languages.of(ChallengeSession.language);
 		if (l.voskModel().isEmpty()) {
 			return !l.whisperModel().equals(now.whisperModel());

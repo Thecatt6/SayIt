@@ -192,6 +192,7 @@ public final class ChallengeManager {
 			}
 		});
 		p.onEntityAction(ChallengeManager::creatureLocked);
+		p.serverboundPacket(Packets.RandomRulesRequest.TYPE, RandomAdmin::handle);
 		p.serverboundPacket(Packets.Result.TYPE, ChallengeManager::result);
 		p.serverboundPacket(Packets.Practice.TYPE, (pkt, player) -> practice(player, pkt.unused(), pkt.word()));
 		p.serverboundPacket(Packets.Wish.TYPE, (pkt, player) -> barterWish(player, pkt.piglin(), pkt.item()));
@@ -389,7 +390,7 @@ public final class ChallengeManager {
 		sync(player);
 	}
 
-	private static MinecraftServer server(ServerPlayer player) {
+	static MinecraftServer server(ServerPlayer player) {
 		//? if >=1.21.9 {
 		return player.level().getServer();
 		//?} else {

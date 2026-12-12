@@ -68,6 +68,34 @@ public final class Packets {
 		*///?}
 	}
 
+	/** Experimental admin menu request. The server validates permission and every value. */
+	public record RandomRulesRequest(int action, String value) implements ModPacket {
+		public static final ModPacketType<RandomRulesRequest> TYPE = Packets.type("random_rules_request", (b, p) -> p.write(b), RandomRulesRequest::read);
+		public void write(FriendlyByteBuf b) { b.writeVarInt(action); b.writeUtf(value, 64); }
+		static RandomRulesRequest read(FriendlyByteBuf b) { return new RandomRulesRequest(b.readVarInt(), b.readUtf(64)); }
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	/** Server-owned snapshot for the experimental admin menu. */
+	public record RandomRulesReply(int seconds, int passScore, String disabled, boolean open) implements ModPacket {
+		public static final ModPacketType<RandomRulesReply> TYPE = Packets.type("random_rules_reply", (b, p) -> p.write(b), RandomRulesReply::read);
+		public void write(FriendlyByteBuf b) { b.writeVarInt(seconds); b.writeVarInt(passScore); b.writeUtf(disabled, 1024); b.writeBoolean(open); }
+		static RandomRulesReply read(FriendlyByteBuf b) { return new RandomRulesReply(b.readVarInt(), b.readVarInt(), b.readUtf(1024), b.readBoolean()); }
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
 	/** C2S: the outcome of a challenge — the best score reached and what was heard last (for the chat line). */
 	/**
 	 * A {@link Result} with this id is not an answer: the client tells the server what it supports (score = feature
