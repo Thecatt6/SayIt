@@ -158,7 +158,7 @@ public final class PickupVoice {
 					if (packet == END || closed) {
 						break;
 					}
-					short[] pcm = packet == null ? new short[320] : downsample(decoder.decode(packet));
+					short[] pcm = packet == null ? new short[3_200] : downsample(decoder.decode(packet));
 					boolean voiced = voiced(pcm);
 					if (!ready && !voiced) {
 						continue;

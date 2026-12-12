@@ -1,11 +1,21 @@
 package com.spicesfire.sayitenglish;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Path;
+import javax.sound.sampled.AudioSystem;
+
+import com.spicesfire.sayitenglish.speech.PickupSpeech;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -60,6 +70,59 @@ public final class RandomPickupGameTest {
 				Component.literal("Vanilla pickup resumes after a disconnect"));
 		test.assertTrue(item.isRemoved(), Component.literal("Vanilla pickup consumes the released entity"));
 
+		test.succeed();
+	}
+
+	@GameTest
+	public void staleEntitySaveReplaysOnlyTheCommittedDebit(GameTestHelper test) {
+		var player = test.makeMockServerPlayerInLevel();
+		var source = test.spawnItem(Items.DIAMOND, new BlockPos(1, 2, 1));
+		var stack = new ItemStack(Items.DIAMOND, 5);
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal("Recovery test"));
+		source.setItem(stack);
+		CompoundTag before = source.saveWithoutId(new CompoundTag());
+		test.assertValueEqual(PickupRecovery.deliver(player, source, 2).orElseThrow(), 2,
+				Component.literal("The transfer is committed with the player inventory"));
+		RandomPickup.consume(source, 2);
+
+		ItemEntity restored = new ItemEntity(test.getLevel(), 0, 0, 0, stack.copy());
+		restored.load(before);
+		test.assertFalse(PickupRecovery.blocked(restored), Component.literal("The three remaining items are available"));
+		test.assertTrue(ItemStack.matches(restored.getItem(), stack.copyWithCount(3)),
+				Component.literal("The old save is debited once and retains its components"));
+		test.assertFalse(PickupRecovery.blocked(restored), Component.literal("Repeated inspection is safe"));
+
+		ItemEntity savedAgain = new ItemEntity(test.getLevel(), 0, 0, 0, stack.copy());
+		savedAgain.load(restored.saveWithoutId(new CompoundTag()));
+		test.assertFalse(PickupRecovery.blocked(savedAgain), Component.literal("A saved stamp prevents a second debit"));
+		test.assertTrue(ItemStack.matches(savedAgain.getItem(), stack.copyWithCount(3)),
+				Component.literal("A second load still has three items"));
+		test.succeed();
+	}
+
+	@GameTest
+	public void sampleAudioProducesAnOfflineTranscript(GameTestHelper test) throws Exception {
+		String fixture = System.getenv("SAYIT_SPEECH_FIXTURE");
+		if (fixture == null) {
+			test.succeed();
+			return;
+		}
+		test.assertTrue(FabricLoader.getInstance().isModLoaded("voicechat"),
+				Component.literal("Simple Voice Chat is installed for the speech test"));
+		Path files = Path.of(fixture);
+		var model = PickupSpeech.find(files, Languages.of("en"));
+		test.assertTrue(model != null, Component.literal("The English Vosk archive is installed"));
+		int best = 0;
+		try (var audio = AudioSystem.getAudioInputStream(files.resolve("test.wav").toFile());
+				var recognition = model.open()) {
+			var pcm = ByteBuffer.wrap(audio.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+			while (pcm.hasRemaining()) {
+				short[] frame = new short[Math.min(320, pcm.remaining())];
+				pcm.get(frame);
+				best = Math.max(best, Scorer.score(recognition.accept(frame, true), "one zero", true));
+			}
+		}
+		test.assertTrue(best >= 85, Component.literal("Vosk recognized the spoken numbers (score " + best + ")"));
 		test.succeed();
 	}
 }

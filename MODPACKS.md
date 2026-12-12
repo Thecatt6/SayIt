@@ -58,15 +58,32 @@ There is no cooldown on this command: you decide how often to ask. Once every fe
 
 Install the same build on the server and each client. In a test world, run
 `/sayitenglish random_settings` as an operator, set the time and score, and enable random pickup challenges.
-The experimental mode uses the server's language list for each qualifying pickup. Items without a local translation
-or a working local model and microphone are released without a challenge penalty. Disabling every language allows
+The mode uses the server's language list for each qualifying pickup. Items without an available translation
+and speech route are released without a challenge penalty. Disabling every language allows
 ordinary pickup. When enabled for a compatible client, the mode takes over from the original automatic questions.
 
 The original world item stays in its chunk while a challenge is queued or running. A disconnect or restart releases
-the reservation back into the world. The final inventory transfer and chunk save still use separate Minecraft
-storage, so a crash during settlement can roll back one before the other. Test on a disposable world.
+the reservation back into the world. Delivery writes a debit record before atomically saving the player's inventory
+and receipt. If Minecraft restarts with an older save of the item entity, the debit is replayed once against it.
+Keep `sayitenglish/pickup-debits` with the world and player data in the same backup. The log retains one small
+record per source entity and database repair, independent backup restoration, storage failures, and hard power loss
+can require manual recovery. Atomic replacement requires a filesystem that supports it.
 
-The local recognizer reports a score to the server. A modified client can report a false score.
+### Optional Simple Voice Chat recognition
+
+Install Simple Voice Chat for Minecraft 1.21.5 on the server and participating clients. Enable **Server voice**
+in `/sayitenglish random_settings`. Install the model files under `config/sayitenglish/models` on the server,
+and install the language tables under `config/sayitenglish/server-lang/<namespace>/<locale>.json`.
+The preparation script below can extract the tables from a Minecraft client installation and from any supplied
+mod JARs or resource packs. Restart the server after changing the tables. [Simple Voice Chat 2.5.30 for Fabric 1.21.5](https://modrinth.com/plugin/simple-voice-chat/version/fabric-1.21.5-2.5.30)
+
+The challenge offers a server choice when the player is connected to voice chat and the server has the model and
+translation. Each player clicks **Use server voice chat** to consent for that challenge, then speaks through their
+usual voice chat controls. SayIt processes the audio in RAM and computes the score on the server. Voice Chat's
+ordinary routing still applies, so other players may hear audio according to Voice Chat's settings. The player can
+close the challenge to withdraw consent. The recognizer handles up to two concurrent server sessions and releases
+items without penalty when the service is unavailable. The local option continues to report a score from the client,
+which a modified client can falsify.
 
 For multiplayer verification, try a stack with custom components and a partially full inventory, then test multiple
 rapid pickups and a second player touching a reserved stack. Verify an accepted answer, timeout, model failure,
@@ -74,8 +91,24 @@ death, disconnection, and restart. Also check that a non-operator cannot change 
 
 ## Offline speech files for AutoModpack and Fabric 1.21.5
 
-Put the original archives and model files in the server directory below. Start by including only the languages you
-intend to offer. Recognition models and pronunciation voices are separate downloads.
+Run `python3 scripts/prepare_automodpack.py --languages en,it,ja` with Python 3.11 or later to see the file plan
+for those languages. Use `--languages all` for the whole catalog. To configure a server, add `--server`,
+`--sayit-jar`, and either `--model-dir` pointing at downloaded archives or `--download` to fetch missing ones.
+Pass `--asset-index` and `--client-jar` from the Minecraft 1.21.5 installation to also prepare server-side
+translation files. Any additional mod JAR or resource pack can be added with `--translations-from`.
+
+```bash
+python3 scripts/prepare_automodpack.py --languages en,it,ja \
+  --server /path/to/server --sayit-jar /path/to/sayit.jar --download \
+  --asset-index /path/to/assets/indexes/24.json --client-jar /path/to/1.21.5.jar
+```
+
+The script validates the files and updates only the selected entries in AutoModpack's `syncedFiles`. It writes a
+SHA-256 inventory at `config/sayitenglish/sayit-pack.json` and keeps the server language tables out of the
+client sync. Use the existing Fabric API installation in your modpack. Review the licenses in the tables below
+before hosting the model archives. Recognition models and pronunciation voices are separate downloads.
+
+To configure the paths by hand, put the original archives and model files in the server directory below.
 
 ```text
 config/sayitenglish/models/<Vosk model>.zip

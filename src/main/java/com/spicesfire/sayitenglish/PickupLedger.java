@@ -1,5 +1,7 @@
 package com.spicesfire.sayitenglish;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -11,10 +13,12 @@ import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.CRC32C;
 
 /** Write-ahead debit log. The matching token in a saved player inventory decides an interrupted transfer. */
 final class PickupLedger {
-	private static final int MAGIC = 0x53504C31;
+	private static final int MAGIC_V1 = 0x53504C31;
+	private static final int MAGIC = 0x53504C32;
 
 	@FunctionalInterface
 	interface Receipt {
@@ -105,12 +109,23 @@ final class PickupLedger {
 	}
 
 	private static Debit read(Path file) throws IOException {
-		try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
-			if (in.readInt() != MAGIC) {
+		if (Files.size(file) > 49) {
+			throw new IOException("Oversized pickup ledger file " + file);
+		}
+		byte[] data = Files.readAllBytes(file);
+		try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
+			int version = in.readInt();
+			if (version != MAGIC && version != MAGIC_V1) {
 				throw new IOException("Unsupported pickup ledger file " + file);
 			}
 			int total = in.readInt();
 			Pending pending = in.readBoolean() ? new Pending(readUuid(in), readUuid(in), in.readInt()) : null;
+			if (version == MAGIC) {
+				int checksum = in.readInt();
+				if (checksum != checksum(data, data.length - Integer.BYTES)) {
+					throw new IOException("Pickup ledger checksum mismatch in " + file);
+				}
+			}
 			if (total < 0 || (pending != null && (pending.amount() <= 0 || total > Integer.MAX_VALUE - pending.amount()))
 					|| in.read() != -1) {
 				throw new IOException("Malformed pickup ledger file " + file);
@@ -121,7 +136,8 @@ final class PickupLedger {
 
 	private void write(UUID source, Debit debit) throws IOException {
 		replace(directory.resolve(source + ".debit"), path -> {
-			try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(path))) {
+			ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+			try (DataOutputStream out = new DataOutputStream(bytes)) {
 				out.writeInt(MAGIC);
 				out.writeInt(debit.amount());
 				Pending pending = debit.pending();
@@ -131,8 +147,16 @@ final class PickupLedger {
 					writeUuid(out, pending.token());
 					out.writeInt(pending.amount());
 				}
+				out.writeInt(checksum(bytes.toByteArray(), bytes.size()));
 			}
+			Files.write(path, bytes.toByteArray());
 		});
+	}
+
+	private static int checksum(byte[] bytes, int length) {
+		CRC32C crc = new CRC32C();
+		crc.update(bytes, 0, length);
+		return (int) crc.getValue();
 	}
 
 	static void replace(Path destination, FileWriter writer) throws IOException {

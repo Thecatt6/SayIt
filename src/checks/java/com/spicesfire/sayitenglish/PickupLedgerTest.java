@@ -34,6 +34,16 @@ public final class PickupLedgerTest {
 			ledger = new PickupLedger(root, lookup);
 			assert ledger.debit(entity) == 5 : "previous receipt is finalized before writing a new receipt";
 			assert ledger.debit(secondEntity) == 1;
+			var file = root.resolve(entity + ".debit");
+			byte[] corrupt = Files.readAllBytes(file);
+			corrupt[7] ^= 1;
+			Files.write(file, corrupt);
+			try {
+				new PickupLedger(root, lookup);
+				throw new AssertionError("Corrupt debit was accepted");
+			} catch (java.io.IOException expected) {
+				assert expected.getMessage().contains("checksum");
+			}
 			System.out.println("PickupLedger tests passed");
 		} finally {
 			java.util.List<java.nio.file.Path> entries;
