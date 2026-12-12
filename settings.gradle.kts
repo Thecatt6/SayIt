@@ -33,6 +33,7 @@ stonecutter {
         node("26.1.2", "fabric")
         node("1.21.11", "fabric", "fabric-remap")
         node("1.21.10", "fabric", "fabric-remap")
+        node("1.21.5", "fabric", "fabric-remap")
         node("1.20.1", "fabric", "fabric-remap")
         node("26.3", "neoforge")
         node("1.21.1", "neoforge")
