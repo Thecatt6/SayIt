@@ -1,0 +1,36 @@
+name: Build Fabric 1.21.5
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install JDK 21 for compilation
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install JDK 25 for Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build and collect the release JAR
+        run: bash gradlew :1.21.5-fabric:buildAndCollect --no-daemon
+      - name: Upload release JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: sayit-fabric-1.21.5
+          path: build/libs/*/sayitenglish-fabric-1.21.5-*.jar
+          if-no-files-found: error

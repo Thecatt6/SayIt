@@ -20,7 +20,11 @@ import net.minecraft.world.entity.player.Player;
 //? if >=1.21.9 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-//?} else {
+//?} elif >=1.21.2 {
+/*import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+import net.minecraft.world.entity.EquipmentSlot;
+*///?} else {
 /*import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -40,18 +44,25 @@ import net.minecraft.client.renderer.RenderType;
  */
 //? if >=1.21.9 {
 public class CrownLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-//?} else {
+//?} elif >=1.21.2 {
+/*public class CrownLayer extends RenderLayer<PlayerRenderState, PlayerModel> {
+*///?} else {
 /*public class CrownLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
 *///?}
 	private static final Identifier TEXTURE = SayIt.id("textures/entity/crown.png");
 	/** Who wears it (from the server) and that player's entity id in this world (render states only carry the id). */
 	public static volatile UUID wearer;
 	private static volatile int wearerId = -1;
+	//? if >=1.21.2 && <1.21.9 {
+	/*private static volatile boolean wearerHelmet;
+	*///?}
 	private static ModelPart model;
 
 	//? if >=1.21.9 {
 	public CrownLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
-	//?} else {
+	//?} elif >=1.21.2 {
+	/*public CrownLayer(RenderLayerParent<PlayerRenderState, PlayerModel> parent) {
+	*///?} else {
 	/*public CrownLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
 	*///?}
 		super(parent);
@@ -62,6 +73,9 @@ public class CrownLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		UUID w = wearer;
 		Player p = w == null || mc.level == null ? null : mc.level.getPlayerByUUID(w);
 		wearerId = p == null ? -1 : p.getId();
+		//? if >=1.21.2 && <1.21.9 {
+		/*wearerHelmet = p != null && !p.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+		*///?}
 	}
 
 	/**
@@ -119,7 +133,19 @@ public class CrownLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		*///?}
 		pose.popPose();
 	}
-	//?} else {
+	//?} elif >=1.21.2 {
+	/*@Override
+	public void render(PoseStack pose, MultiBufferSource buffers, int light, PlayerRenderState state, float yRot, float xRot) {
+		if (wearerId < 0 || state.id != wearerId || state.isInvisible) {
+			return;
+		}
+		pose.pushPose();
+		getParentModel().getHead().translateAndRotate(pose);
+		place(pose, wearerHelmet);
+		model().render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+		pose.popPose();
+	}
+	*///?} else {
 	/*@Override
 	public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing,
 			float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {

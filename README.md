@@ -122,6 +122,14 @@ The full source is in this repository (Stonecutter, one source tree for every lo
 2. `./gradlew buildAll` builds every version; the jars are collected in `build/libs/<version>/`.
    One version only: `./gradlew :26.3-fabric:build` (the folder names under `versions/`).
 
+An **experimental, unverified** Fabric 1.21.5 target is also available: `bash gradlew :1.21.5-fabric:build`.
+It requires JDK 25 to run Gradle and JDK 21 for compilation. The release jar should be in
+`versions/1.21.5-fabric/build/libs/`. This target still needs a successful build and in-game testing before use;
+install Fabric API for 1.21.5 alongside it. The **Build Fabric 1.21.5** GitHub Actions workflow can also build it
+and upload the release jar as the `sayit-fabric-1.21.5` artifact. A push or pull request triggers it.
+Once the workflow exists on the default branch, you can also run it from the Actions tab with
+**Run workflow**, selecting the desired branch. A successful build does not replace in-game testing.
+
 `libs/` holds the bundled libraries that are not on Maven (sherpa-onnx with its native libraries, Kuromoji).
 
 ## Help with the languages
