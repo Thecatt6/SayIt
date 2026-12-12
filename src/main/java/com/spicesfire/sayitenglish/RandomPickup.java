@@ -58,11 +58,12 @@ public final class RandomPickup {
 	static boolean enabled(ServerPlayer player) {
 		return Platform.I.canSendTo(player, Packets.PickupOffer.TYPE)
 				&& Platform.I.canSendTo(player, Packets.PickupStatus.TYPE)
+				&& PickupRecovery.available(player)
 				&& RandomAdmin.rules(player).pickupChallenges();
 	}
 
 	public static boolean held(ItemEntity entity) {
-		return entity.level() instanceof ServerLevel && HELD.containsKey(entity);
+		return entity.level() instanceof ServerLevel && (PickupRecovery.blocked(entity) || HELD.containsKey(entity));
 	}
 
 	// Called at Inventory.add, after vanilla has checked pickup delay and item ownership.
@@ -222,10 +223,8 @@ public final class RandomPickup {
 	}
 
 	private static int give(ServerPlayer player, ItemEntity entity, int amount) {
-		ItemStack toGive = entity.getItem().copyWithCount(amount);
-		var item = toGive.getItem();
-		player.getInventory().add(toGive);
-		int accepted = amount - toGive.getCount();
+		var item = entity.getItem().getItem();
+		int accepted = PickupRecovery.deliver(player, entity, amount).orElse(0);
 		if (accepted > 0) {
 			player.take(entity, accepted);
 			consume(entity, accepted);

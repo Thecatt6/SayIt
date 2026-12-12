@@ -6,6 +6,8 @@
 	"refmap": "${mod_id}.refmap.json",<% } %>
 	"mixins": [<% if (loader == "fabric" && minecraft == "1.21.5") { %>
 		"PickupItemMixin",
+		"PickupPlayerMixin",
+		"PickupPlayerListMixin",
 		"PickupHopperMixin"<% } %>
 	],
 	"client": [
