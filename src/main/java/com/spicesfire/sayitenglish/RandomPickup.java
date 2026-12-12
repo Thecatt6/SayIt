@@ -83,13 +83,17 @@ public final class RandomPickup {
 		if (QUEUE.size(player.getUUID()) >= MAX_PENDING) {
 			return true;
 		}
-		Held slot = new Held(entity, item.copy(), amount, rules);
-		QUEUE.enqueue(player.getUUID(), slot, language.get().code());
-		HELD.put(entity, slot);
+		hold(entity, player, amount, rules, language.get().code());
 		return true;
 	}
 
-	private static int capacity(Inventory inventory, ItemStack item) {
+	static void hold(ItemEntity entity, ServerPlayer player, int amount, RandomChallengeRules rules, String language) {
+		Held slot = new Held(entity, entity.getItem().copy(), amount, rules);
+		QUEUE.enqueue(player.getUUID(), slot, language);
+		HELD.put(entity, slot);
+	}
+
+	static int capacity(Inventory inventory, ItemStack item) {
 		if (item.isEmpty()) {
 			return 0;
 		}
@@ -216,7 +220,7 @@ public final class RandomPickup {
 		return accepted;
 	}
 
-	private static void consume(ItemEntity entity, int amount) {
+	static void consume(ItemEntity entity, int amount) {
 		int remaining = entity.getItem().getCount() - amount;
 		if (remaining == 0) {
 			entity.discard();
@@ -237,7 +241,7 @@ public final class RandomPickup {
 		}
 	}
 
-	private static void leave(ServerPlayer player) {
+	static void leave(ServerPlayer player) {
 		// The player save can precede this callback. Release to the world instead of editing their inventory.
 		for (var result : QUEUE.cancelAll(player.getUUID())) {
 			HELD.remove(result.item().entity());

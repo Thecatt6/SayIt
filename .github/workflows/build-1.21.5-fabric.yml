@@ -27,7 +27,7 @@ jobs:
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build and collect the release JAR
-        run: bash gradlew :1.21.5-fabric:buildAndCollect --no-daemon
+        run: bash gradlew :1.21.5-fabric:buildAndCollect :1.21.5-fabric:runGameTest --no-daemon
       - name: Upload release JAR
         uses: actions/upload-artifact@v4
         with:

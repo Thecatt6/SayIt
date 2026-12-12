@@ -31,3 +31,16 @@ loom {
 
 extra["releaseJar"] = "remapJar"
 apply(from = rootProject.file("gradle/common.gradle.kts"))
+
+if (name == "1.21.5-fabric") {
+    fabricApi.configureTests {
+        createSourceSet = true
+        modId = "sayitenglish_test"
+        enableClientGameTests = false
+        eula = providers.environmentVariable("CI").map { it == "true" }.orElse(false)
+    }
+    sourceSets.named("gametest") {
+        java.setSrcDirs(listOf(rootProject.file("src/gametest/java")))
+        resources.setSrcDirs(listOf(rootProject.file("src/gametest/resources")))
+    }
+}
