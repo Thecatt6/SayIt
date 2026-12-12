@@ -165,7 +165,11 @@ final class Piper {
 
 	private static Path models() {
 		// onnxruntime may fail on folders with special letters, like Vosk: the same ASCII fallback is used
-		return VoskEngine.modelsDir(Platform.I.configDir().resolve(SayIt.MOD_ID).resolve("models"));
+		return VoskEngine.modelsDir(configuredModels());
+	}
+
+	private static Path configuredModels() {
+		return Platform.I.configDir().resolve(SayIt.MOD_ID).resolve("models");
 	}
 
 	/** Where the voices are kept (and where a player puts an archive they downloaded themselves). */
@@ -175,6 +179,16 @@ final class Piper {
 
 	private static String archiveName(Voice v) {
 		return v.supertonic() ? ST_ARCHIVE : "vits-piper-" + v.name() + ".tar.bz2";
+	}
+
+	private static Path suppliedArchive(Voice v) {
+		String name = archiveName(v);
+		Path distributed = configuredModels().resolve("voices").resolve(name);
+		if (Files.isRegularFile(distributed)) {
+			return distributed;
+		}
+		Path local = folder().resolve(name);
+		return Files.isRegularFile(local) ? local : null;
 	}
 
 	private static Path voiceDir(Voice v) {
@@ -446,10 +460,10 @@ final class Piper {
 			if (v == null || !systemOk() || busy || gaveUp || System.currentTimeMillis() < retryAt || ready(language)) {
 				return;
 			}
-			Path archive = folder().resolve(archiveName(v));
+			Path archive = suppliedArchive(v);
 			// players who set up the old Piper program already agreed to a (small) Piper voice download; the larger
 			// Supertonic model is always asked for
-			if (Files.exists(archive) || Config.get().voiceConsent || (Config.get().piperConsent && !v.supertonic())) {
+			if (archive != null || Config.get().voiceConsent || (Config.get().piperConsent && !v.supertonic())) {
 				start(language, v);
 			} else {
 				DownloadAsk.need(request(language, v));
@@ -500,21 +514,25 @@ final class Piper {
 		busy = true;
 		Thread t = new Thread(() -> {
 			try {
-				Path archive = folder().resolve(archiveName(v));
 				Files.createDirectories(folder());
-				boolean own = Files.exists(archive);
-				if (!own) {
+				Path supplied = suppliedArchive(v);
+				Path archive = supplied == null ? folder().resolve(archiveName(v)) : supplied;
+				if (supplied == null) {
 					Minecraft.getInstance().execute(() -> SayItClient.message(Component.translatable("sayitenglish.tts.voice_downloading",
 							Component.translatable("sayitenglish.lang." + language), size(language)), false));
 					fetch(RELEASE + archiveName(v), archive);
 				}
 				if (Files.size(archive) != v.size()) {
-					Files.deleteIfExists(archive);
+					if (supplied == null) {
+						Files.deleteIfExists(archive);
+					}
 					gaveUp = true; // the file on the server changed: downloading it again would give the same
 					throw new IOException("the voice archive " + archive.getFileName() + " is not the expected file");
 				}
 				unpack(archive, voiceDir(v));
-				Files.deleteIfExists(archive);
+				if (supplied == null) {
+					Files.deleteIfExists(archive);
+				}
 				SayIt.LOGGER.info("Built-in voice ready for {}", language);
 				Minecraft.getInstance().execute(() -> SayItClient.message(Component.translatable("sayitenglish.tts.voice_ready",
 						Component.translatable("sayitenglish.lang." + language)), false));

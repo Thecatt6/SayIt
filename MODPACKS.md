@@ -52,3 +52,111 @@ execute as @a[tag=on_train] run sayitenglish ask @s train
   have not chosen a language yet, or play with a SayIt older than 1.3.0.
 
 There is no cooldown on this command: you decide how often to ask. Once every few minutes per player is plenty.
+
+
+## Offline speech files for AutoModpack and Fabric 1.21.5
+
+Put the original archives and model files in the server directory below. Start by including only the languages you
+intend to offer. Recognition models and pronunciation voices are separate downloads.
+
+```text
+config/sayitenglish/models/<Vosk model>.zip
+config/sayitenglish/models/ggml-model-q5_0.bin
+config/sayitenglish/models/ggml-small-q5_1.bin
+config/sayitenglish/models/voices/<voice archive>.tar.bz2
+```
+
+Append these entries to the existing `syncedFiles` array in `automodpack/automodpack-server.json`. [AutoModpack
+configuration](https://github.com/Skidamek/AutoModpack/wiki/Configuration)
+
+```json
+[
+  "/config/sayitenglish/models/vosk-model-*.zip",
+  "/config/sayitenglish/models/ggml-model-q5_0.bin",
+  "/config/sayitenglish/models/ggml-small-q5_1.bin",
+  "/config/sayitenglish/models/voices/vits-piper-*.tar.bz2",
+  "/config/sayitenglish/models/voices/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2"
+]
+```
+
+Distribute the SayIt JAR through your existing mods rule. The clients need room for the archives, extracted Vosk and
+voice models, and temporary extraction files. The Whisper files are read in place. Each speech engine keeps one
+loaded model. Switching between languages that share a model reuses it, while switching between distinct models
+still incurs a load.
+
+### Recognition files
+
+Download the original ZIPs from the [Vosk model catalog](https://alphacephei.com/vosk/models). Check the license
+entry for each model you plan to redistribute.
+
+| Language codes | Vosk ZIP |
+| --- | --- |
+| en | `vosk-model-small-en-us-0.15.zip` |
+| de | `vosk-model-small-de-0.15.zip` |
+| es | `vosk-model-small-es-0.42.zip` |
+| fr | `vosk-model-small-fr-0.22.zip` |
+| it | `vosk-model-small-it-0.22.zip` |
+| pt | `vosk-model-small-pt-0.3.zip` |
+| ru | `vosk-model-small-ru-0.22.zip` |
+| tr | `vosk-model-small-tr-0.3.zip` |
+| zh, zh-TW | `vosk-model-small-cn-0.22.zip` |
+| ja | `vosk-model-small-ja-0.22.zip` |
+| ko | `vosk-model-small-ko-0.22.zip` |
+| pl | `vosk-model-small-pl-0.22.zip` |
+| uk | `vosk-model-small-uk-v3-nano.zip` |
+| nl | `vosk-model-small-nl-0.22.zip` |
+| cs | `vosk-model-small-cs-0.4-rhasspy.zip` |
+| vi | `vosk-model-small-vn-0.4.zip` |
+| ca | `vosk-model-small-ca-0.4.zip` |
+| eo | `vosk-model-small-eo-0.42.zip` |
+| hi | `vosk-model-small-hi-0.22.zip` |
+| kk | `vosk-model-small-kz-0.42.zip` |
+| uz | `vosk-model-small-uz-0.22.zip` |
+
+| Language codes | Whisper file | Source |
+| --- | --- | --- |
+| no | `ggml-model-q5_0.bin` | [NB-Whisper base](https://huggingface.co/NbAiLab/nb-whisper-base/resolve/main/ggml-model-q5_0.bin) |
+| hu, sv, fi, da, el, fil, ar, yue, et | `ggml-small-q5_1.bin` | [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin) |
+
+### Pronunciation files
+
+Use the voice archive names below from the [Sherpa-ONNX release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models).
+Check the voice model licenses and required notices before redistributing them. The full set of listed voice archives
+occupies about 645 MB before extraction. The built-in voice loader has native targets for Windows x86-64,
+Linux x86-64, macOS x86-64, and macOS ARM64.
+
+| Language codes | Voice archive |
+| --- | --- |
+| en | `vits-piper-en_US-lessac-medium-int8.tar.bz2` |
+| tr | `vits-piper-tr_TR-dfki-medium-int8.tar.bz2` |
+| de | `vits-piper-de_DE-thorsten-medium-int8.tar.bz2` |
+| es | `vits-piper-es_ES-davefx-medium-int8.tar.bz2` |
+| fr | `vits-piper-fr_FR-siwis-medium-int8.tar.bz2` |
+| it | `vits-piper-it_IT-paola-medium-int8.tar.bz2` |
+| pt | `vits-piper-pt_BR-faber-medium-int8.tar.bz2` |
+| pl | `vits-piper-pl_PL-gosia-medium-int8.tar.bz2` |
+| ru | `vits-piper-ru_RU-irina-medium-int8.tar.bz2` |
+| uk | `vits-piper-uk_UA-ukrainian_tts-medium-int8.tar.bz2` |
+| zh, zh-TW | `vits-piper-zh_CN-xiao_ya-medium-int8.tar.bz2` |
+| sv | `vits-piper-sv_SE-lisa-medium-int8.tar.bz2` |
+| fi | `vits-piper-fi_FI-harri-medium-int8.tar.bz2` |
+| hu | `vits-piper-hu_HU-anna-medium-int8.tar.bz2` |
+| no | `vits-piper-no_NO-talesyntese-medium-int8.tar.bz2` |
+| nl | `vits-piper-nl_NL-pim-medium-int8.tar.bz2` |
+| da | `vits-piper-da_DK-talesyntese-medium-int8.tar.bz2` |
+| el | `vits-piper-el_GR-rapunzelina-low-int8.tar.bz2` |
+| ar | `vits-piper-ar_JO-kareem-medium-int8.tar.bz2` |
+| kk | `vits-piper-kk_KZ-issai-high-int8.tar.bz2` |
+| cs | `vits-piper-cs_CZ-jirka-medium-int8.tar.bz2` |
+| vi | `vits-piper-vi_VN-vais1000-medium-int8.tar.bz2` |
+| ca | `vits-piper-ca_ES-upc_ona-medium-int8.tar.bz2` |
+| hi | `vits-piper-hi_IN-priyamvada-medium-int8.tar.bz2` |
+| ja, ko, et, fil, eo, uz | `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` |
+
+The shared Supertonic voice uses Indonesian for `fil`, Croatian for `eo`, and Turkish for `uz`. Check how these
+approximations sound before enabling the languages. Cantonese (`yue`) has no registered built-in voice and the
+multilingual Whisper model hears it as Chinese. Test speech quality separately from text availability.
+
+On a fresh client, check that AutoModpack downloads the files to the specified paths, then test model loading,
+microphone input, and the pronunciation button with networking disabled. Include a second run after reconnecting
+to confirm AutoModpack keeps the same files. Run these checks on each operating system in the pack's support list.

@@ -37,15 +37,16 @@ public final class LocalWhisperEngine implements SpeechEngine {
 
 	private volatile Phase phase = Phase.IDLE;
 	private volatile int percent;
-	private volatile String modelLanguage;
-	private volatile String wanted = "";
+	private volatile String modelUrl;
+	private volatile String wantedUrl = "";
 	/** 1.3.4: waiting for the player to agree to the download (or to put the file in the folder). */
 	private volatile boolean waiting;
 	private volatile long retryAt;
-	/** Guards {@link #whisper} and {@link #context}: decoding takes ~1 s, so it must not share the engine lock. */
+	/** Guards the active native model while decoding runs on the worker. */
 	private final Object decodeLock = new Object();
 	private WhisperJNI whisper;
 	private WhisperContext context;
+	private String contextUrl;
 	/** One transcription at a time; utterances queue up behind it. */
 	private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "sayitenglish-whisper");
@@ -66,7 +67,7 @@ public final class LocalWhisperEngine implements SpeechEngine {
 
 	@Override
 	public boolean ready() {
-		return phase == Phase.READY && wanted.equals(modelLanguage);
+		return phase == Phase.READY && wantedUrl.equals(modelUrl);
 	}
 
 	@Override
@@ -87,17 +88,17 @@ public final class LocalWhisperEngine implements SpeechEngine {
 	@Override
 	public void prepare(String lang) {
 		// called every tick from the render thread: volatile reads only, never the lock (see VoskEngine.prepare)
-		wanted = lang;
 		String url = Languages.of(lang).whisperModel();
+		wantedUrl = url;
 		boolean retry = waiting && phase == Phase.FAILED && System.currentTimeMillis() >= retryAt;
-		if (url.isEmpty() || (lang.equals(modelLanguage) && !retry)) {
+		if (url.isEmpty() || (url.equals(modelUrl) && !retry)) {
 			return; // nothing to load, or loaded / loading / failed for this language (not retried every tick)
 		}
 		if (phase == Phase.DOWNLOADING || phase == Phase.LOADING) {
 			return;
 		}
-		modelLanguage = lang;
 		phase = Phase.LOADING;
+		modelUrl = url;
 		Thread t = new Thread(() -> load(lang, url), "sayitenglish-whisper-setup");
 		t.setDaemon(true);
 		t.start();
@@ -169,6 +170,7 @@ public final class LocalWhisperEngine implements SpeechEngine {
 				}
 				whisper = w;
 				context = ctx;
+				contextUrl = url;
 			}
 			phase = Phase.READY;
 			SayIt.LOGGER.info("Local Whisper model ready: {}", file);
@@ -224,6 +226,11 @@ public final class LocalWhisperEngine implements SpeechEngine {
 
 	@Override
 	public synchronized void begin(Request request) {
+		end();
+		String url = Languages.of(request.language()).whisperModel();
+		if (phase != Phase.READY || !url.equals(modelUrl)) {
+			return;
+		}
 		sink = request.sink();
 		language = request.language();
 		target = request.target();
@@ -237,7 +244,7 @@ public final class LocalWhisperEngine implements SpeechEngine {
 		// Whisper's own code for Filipino is Tagalog's
 		// Whisper's own codes: Filipino is Tagalog; Cantonese is heard as Chinese by the small model
 		String lang = language.equals("fil") ? "tl" : language.equals("yue") ? "zh" : language;
-		gate = new UtteranceGate((pcm, last) -> transcribe(pcm, last, to, lang));
+		gate = new UtteranceGate((pcm, last) -> transcribe(pcm, last, to, lang, url));
 	}
 
 	@Override
@@ -260,7 +267,7 @@ public final class LocalWhisperEngine implements SpeechEngine {
 	 * Queues a clip. A running snapshot ({@code last == false}) is skipped when the decoder is still busy — it
 	 * only gives an early answer; the finished utterance is always transcribed.
 	 */
-	private void transcribe(byte[] pcm, boolean last, Consumer<Guess> to, String lang) {
+	private void transcribe(byte[] pcm, boolean last, Consumer<Guess> to, String lang, String url) {
 		if (!last && !idle.compareAndSet(true, false)) {
 			return;
 		}
@@ -270,7 +277,7 @@ public final class LocalWhisperEngine implements SpeechEngine {
 		java.util.List<String> words = hint;
 		worker.execute(() -> {
 			try {
-				String text = decode(pcm, lang, words);
+				String text = decode(pcm, lang, url, words);
 				// with a hint list, a muddled clip can come back as the list itself: that is not an answer
 				if (!text.isEmpty() && words.stream().filter(w -> text.toLowerCase().contains(w.toLowerCase())).count() < 3) {
 					to.accept(new Guess(text, -1));
@@ -281,7 +288,7 @@ public final class LocalWhisperEngine implements SpeechEngine {
 		});
 	}
 
-	private String decode(byte[] pcm, String lang, java.util.List<String> words) {
+	private String decode(byte[] pcm, String lang, String url, java.util.List<String> words) {
 		// 200 ms of silence after the voice helps Whisper close the last word
 		int pad = 3200;
 		float[] samples = new float[pcm.length / 2 + pad];
@@ -289,7 +296,7 @@ public final class LocalWhisperEngine implements SpeechEngine {
 			samples[i] = (short) ((pcm[2 * i] & 0xFF) | (pcm[2 * i + 1] << 8)) / 32768f;
 		}
 		synchronized (decodeLock) {
-			if (context == null) {
+			if (context == null || !url.equals(contextUrl)) {
 				return "";
 			}
 			WhisperFullParams params = new WhisperFullParams(WhisperSamplingStrategy.GREEDY);

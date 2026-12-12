@@ -24,6 +24,36 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(javaVer)
 }
 
+// These self-contained checks have main methods and use Java assertions.
+val sources = extensions.getByType<SourceSetContainer>()
+val logicChecks = sources.create("logicChecks") {
+    java.setSrcDirs(listOf(rootProject.file("src/checks/java")))
+    compileClasspath += sources.named("main").get().output.classesDirs
+    runtimeClasspath += compileClasspath
+}
+val testLauncher = extensions.getByType<JavaToolchainService>().launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(javaVer))
+}
+val randomChallengeChecks = listOf(
+    "RandomLanguagePolicyTest",
+    "RandomChallengeRulesTest",
+    "RandomRulesStoreTest",
+    "ItemChallengeQueueTest",
+    "EscrowJournalTest",
+).map { checkClass ->
+    tasks.register<JavaExec>("run$checkClass") {
+        group = "verification"
+        dependsOn(logicChecks.classesTaskName)
+        classpath = logicChecks.runtimeClasspath
+        javaLauncher.set(testLauncher)
+        mainClass.set("com.spicesfire.sayitenglish.$checkClass")
+        enableAssertions = true
+    }
+}
+tasks.named("check") {
+    dependsOn(randomChallengeChecks)
+}
+
 // ---- Meta veri: src/main/templates/{common,<loader>}/ -> build/generated/modMetadata ----
 // ${...} değişkenleri: mod_* (kök gradle.properties), minecraft, loader, java_version,
 // mixin_java ve düğümün gradle.properties'indeki her "meta.x_y" -> ${meta_x_y}.

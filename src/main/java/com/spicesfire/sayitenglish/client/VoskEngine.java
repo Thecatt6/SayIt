@@ -46,8 +46,8 @@ public final class VoskEngine implements SpeechEngine {
 	private Consumer<Guess> sink;
 	/** Stand-in character → the one it replaced in this grammar (Chinese only), so a pick reads as the real word. */
 	private final Map<String, String> swapped = new HashMap<>();
-	/** The language the player is learning right now (the model may still be another one while it loads). */
-	private volatile String wanted = "";
+	/** The acoustic model requested by the current language. Multiple languages can share it. */
+	private volatile String wantedModel = "";
 	/** Why the last setup failed: the message shown while {@link Phase#FAILED}. */
 	private volatile String failKey = "sayitenglish.hud.vosk_failed";
 	/** A failed download is tried again after this time (a firewall may have been opened meanwhile). */
@@ -61,12 +61,12 @@ public final class VoskEngine implements SpeechEngine {
 
 	@Override
 	public boolean ready() {
-		return phase == Phase.READY && wanted.equals(modelLanguage);
+		return phase == Phase.READY && wantedModel.equals(modelName);
 	}
 
 	@Override
 	public String statusKey() {
-		if (Languages.of(wanted).voskModel().isEmpty()) {
+		if (wantedModel.isEmpty()) {
 			return "sayitenglish.hud.no_offline_model";
 		}
 		return switch (phase) {
@@ -82,18 +82,19 @@ public final class VoskEngine implements SpeechEngine {
 		return phase == Phase.DOWNLOADING ? percent + "%" : "";
 	}
 
-	/** Language code of the model loaded (or being loaded); only one model is kept in memory. */
-	private volatile String modelLanguage;
+	/** Name of the model loaded or being loaded. Only one model is kept in memory. */
+	private volatile String modelName;
 
 	@Override
 	public void prepare(String language) {
 		// Called every tick from the render thread. It must never wait for the lock: the microphone thread holds
 		// it while decoding audio, and waiting here froze the game at every challenge. Only volatile reads here.
-		wanted = language;
-		if (Languages.of(language).voskModel().isEmpty()) {
+		String name = Languages.of(language).voskModel();
+		wantedModel = name;
+		if (name.isEmpty()) {
 			return; // no model to download; ready() stays false and the panel suggests Groq or typing
 		}
-		if (language.equals(modelLanguage)) {
+		if (name.equals(modelName)) {
 			if (phase != Phase.FAILED || System.currentTimeMillis() < retryAt) {
 				return; // loaded, loading, or failed for this language (a failure is not retried every tick)
 			}
@@ -105,20 +106,19 @@ public final class VoskEngine implements SpeechEngine {
 		if (phase == Phase.DOWNLOADING || phase == Phase.LOADING) {
 			return; // one at a time; called every tick, so the switch happens as soon as this one finishes
 		}
-		modelLanguage = language;
 		phase = Phase.LOADING;
-		Thread t = new Thread(() -> load(language), "sayitenglish-vosk-setup");
+		modelName = name;
+		Thread t = new Thread(() -> load(language, name), "sayitenglish-vosk-setup");
 		t.setDaemon(true);
 		t.start();
 	}
 
-	private void load(String language) {
+	private void load(String language, String name) {
 		try {
 			VoskRaw.ensureLoaded(); // no point downloading 40 MB for a system Vosk cannot run on
 			Path normal = Platform.I.configDir().resolve(SayIt.MOD_ID).resolve("models");
 			Path dir = modelsDir(normal);
 			Files.createDirectories(dir);
-			String name = Languages.of(language).voskModel();
 			Path modelDir = dir.resolve(name);
 			if (!dir.equals(normal) && !Files.exists(modelDir) && Files.exists(normal.resolve(name).resolve(".sayitenglish-ok"))) {
 				// downloaded by an older version into a folder Vosk cannot open: moved instead of downloaded again
@@ -338,17 +338,18 @@ public final class VoskEngine implements SpeechEngine {
 	@Override
 	public synchronized void begin(Request request) {
 		end();
-		if (model == null || !request.language().equals(modelLanguage)) {
+		if (model == null || phase != Phase.READY || !Languages.of(request.language()).voskModel().equals(modelName)) {
 			return;
 		}
 		try {
 			free = new VoskRaw(model, null);
 			JsonArray grammar = new JsonArray();
 			Locale locale = Locale.forLanguageTag(request.language());
-			String target = sayable(phrase(request.target(), locale));
+			boolean chinese = Languages.chinese(request.language());
+			String target = sayable(phrase(request.target(), locale), chinese);
 			grammar.add(target);
 			for (String alt : request.alternatives()) {
-				String p = sayable(phrase(alt, locale));
+				String p = sayable(phrase(alt, locale), chinese);
 				if (!p.isEmpty() && !p.equals(target)) {
 					grammar.add(p);
 				}
@@ -444,8 +445,8 @@ public final class VoskEngine implements SpeechEngine {
 	 * shares the tone too (哞, 傀), one with the same syllable in another tone stands in. A pick is turned back
 	 * into the real characters ({@link #swapped}); the target is swapped first, so its characters win.
 	 */
-	private String sayable(String p) {
-		if (!com.spicesfire.sayitenglish.Languages.chinese(modelLanguage) || model == null) {
+	private String sayable(String p, boolean chinese) {
+		if (!chinese) {
 			return p;
 		}
 		StringBuilder b = new StringBuilder();
