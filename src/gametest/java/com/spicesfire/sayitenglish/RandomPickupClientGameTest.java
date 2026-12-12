@@ -6,6 +6,8 @@ import com.spicesfire.sayitenglish.client.RandomAdminScreen;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,9 +39,16 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.runOnClient(mc -> mc.getConnection().sendCommand("sayitenglish random_settings"));
 			context.waitForScreen(RandomAdminScreen.class);
-			if (!context.tryClickScreenButton("sayitenglish.random.pickup")) {
-				throw new AssertionError("Random pickup toggle is missing from the admin screen");
-			}
+			context.runOnClient(mc -> {
+				Button toggle = mc.screen.children().stream()
+						.filter(Button.class::isInstance)
+						.map(Button.class::cast)
+						.filter(button -> button.getMessage().getContents() instanceof TranslatableContents text
+								&& text.getKey().equals("sayitenglish.random.pickup"))
+						.findFirst()
+						.orElseThrow(() -> new AssertionError("Random pickup toggle is missing from the admin screen"));
+				toggle.onPress();
+			});
 			context.waitTicks(10);
 			context.setScreen(() -> null);
 

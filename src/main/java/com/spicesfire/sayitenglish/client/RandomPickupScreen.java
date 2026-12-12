@@ -125,7 +125,7 @@ final class RandomPickupScreen extends Screen {
 		} else if (!readySent && inputSeen && !Microphone.deadSilent) {
 			readySent = true;
 			send(offer.id(), Packets.PickupAnswer.READY);
-		} else if (Microphone.deadSilent || lastAudio != 0 && System.nanoTime() - lastAudio > 3_000_000_000L) {
+		} else if (lastAudio != 0 && (Microphone.deadSilent || System.nanoTime() - lastAudio > 3_000_000_000L)) {
 			unavailable();
 		}
 	}
