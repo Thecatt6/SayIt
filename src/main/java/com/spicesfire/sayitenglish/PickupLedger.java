@@ -163,14 +163,18 @@ final class PickupLedger {
 		Path directory = destination.getParent();
 		Files.createDirectories(directory);
 		Path temporary = Files.createTempFile(directory, "sayit-pickup-", ".tmp");
+		boolean moved = false;
 		try {
 			writer.write(temporary);
 			try (FileChannel file = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
 				file.force(true);
 			}
 			Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			moved = true;
 		} finally {
-			Files.deleteIfExists(temporary);
+			if (!moved) {
+				Files.deleteIfExists(temporary);
+			}
 		}
 		// Directory fsync is available on common Linux filesystems but is not portable to Windows.
 		try (FileChannel parent = FileChannel.open(directory, StandardOpenOption.READ)) {

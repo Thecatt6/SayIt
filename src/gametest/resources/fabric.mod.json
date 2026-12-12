@@ -8,7 +8,8 @@
       "com.spicesfire.sayitenglish.RandomPickupGameTest"
     ],
     "fabric-client-gametest": [
-      "com.spicesfire.sayitenglish.RandomPickupClientGameTest"
+      "com.spicesfire.sayitenglish.RandomPickupClientGameTest",
+      "com.spicesfire.sayitenglish.client.PickupPronunciationGameTest"
     ]
   },
   "depends": {

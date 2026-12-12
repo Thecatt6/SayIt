@@ -1,8 +1,11 @@
 package com.spicesfire.sayitenglish;
 
+import java.util.Properties;
+
 import com.spicesfire.sayitenglish.client.ChallengeSession;
 import com.spicesfire.sayitenglish.client.DownloadAsk;
 import com.spicesfire.sayitenglish.client.RandomAdminScreen;
+import com.spicesfire.sayitenglish.platform.ClientPlatform;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -39,23 +42,17 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.runOnClient(mc -> mc.getConnection().sendCommand("sayitenglish random_settings"));
 			context.waitForScreen(RandomAdminScreen.class);
-			context.runOnClient(mc -> {
-				Button toggle = mc.screen.children().stream()
-						.filter(Button.class::isInstance)
-						.map(Button.class::cast)
-						.filter(button -> button.getMessage().getContents() instanceof TranslatableContents text
-								&& text.getKey().equals("sayitenglish.random.pickup"))
-						.findFirst()
-						.orElseThrow(() -> new AssertionError("Random pickup toggle is missing from the admin screen"));
-				toggle.onPress();
-			});
+			click(context, "sayitenglish.random.pickup");
+			context.waitTicks(10);
+			click(context, "sayitenglish.random.server_voice");
 			context.waitTicks(10);
 			context.setScreen(() -> null);
 
 			server.runOnServer(instance -> {
 				var player = instance.getPlayerList().getPlayers().getFirst();
-				if (!RandomAdmin.rules(player).pickupChallenges()) {
-					throw new AssertionError("The server did not apply the admin toggle");
+				var rules = RandomAdmin.rules(player);
+				if (!rules.pickupChallenges() || !rules.allowServerRecognition()) {
+					throw new AssertionError("The server did not apply the admin toggles");
 				}
 				ItemStack stack = new ItemStack(Items.DIAMOND, 3);
 				ItemEntity entity = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack);
@@ -68,6 +65,37 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 			});
 			// A fresh test client has no speech models. A rejected offer must return the entire stack.
 			context.waitFor(mc -> mc.player != null && mc.player.getInventory().countItem(Items.DIAMOND) == 3, 100);
+		}
+		rejectNonAdminOnDedicatedServer(context);
+	}
+
+	private static void click(ClientGameTestContext context, String key) {
+		context.runOnClient(mc -> {
+			Button toggle = mc.screen.children().stream()
+					.filter(Button.class::isInstance)
+					.map(Button.class::cast)
+					.filter(button -> button.getMessage().getContents() instanceof TranslatableContents text
+							&& text.getKey().equals(key))
+					.findFirst()
+					.orElseThrow(() -> new AssertionError("Missing admin button " + key));
+			toggle.onPress();
+		});
+	}
+
+	private static void rejectNonAdminOnDedicatedServer(ClientGameTestContext context) {
+		var properties = new Properties();
+		properties.setProperty("server-ip", "127.0.0.1");
+		properties.setProperty("online-mode", "false");
+		try (var server = context.worldBuilder().createServer(properties); var connection = server.connect()) {
+			context.runOnClient(mc -> ClientPlatform.I.sendToServer(new Packets.RandomRulesRequest(5, "true")));
+			context.waitTicks(10);
+			server.runOnServer(instance -> {
+				var player = instance.getPlayerList().getPlayers().getFirst();
+				if (SayIt.gamemaster(player.createCommandSourceStack())
+						|| RandomAdmin.rules(player).allowServerRecognition()) {
+					throw new AssertionError("A normal player can change the server recognition rules");
+				}
+			});
 		}
 	}
 }

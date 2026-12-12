@@ -364,28 +364,37 @@ final class Piper {
 			prepare(language);
 			return "notready";
 		}
+		float pitch = pitch(language);
+		Path wav = render(text, language, slow, pitch);
+		if (wav == null) {
+			return "error";
+		}
+		WavPlayer.play(wav, pitch);
+		return "";
+	}
+
+	static Path render(String text, String language, boolean slow, float pitch) throws Exception {
+		Voice v = VOICE.get(language);
 		Path cache = models().resolve("voice-cache").resolve(v.name());
 		Files.createDirectories(cache);
-		float pitch = pitch(language);
 		boolean elder = Config.get().voiceType.equals("elder");
 		float length = (slow ? 1.6f : 1.05f) * pitch * (elder ? 1.12f : 1f);
 		int sid = v.supertonic() && pitchMale(language) ? ST_MAN : v.supertonic() ? ST_WOMAN : 0;
 		Path wav = cache.resolve(sha256(v.name() + "|" + v.speak() + "|" + sid + "|" + length + "|" + text).substring(0, 32) + ".wav");
 		if (!Files.exists(wav)) {
 			if (!loadNative()) {
-				return "error";
+				return null;
 			}
 			var audio = generate(v, spoken(text.replace('\n', ' '), language), 1f / length, sid);
 			if (audio == null || audio.getSamples().length < 100) {
 				SayIt.LOGGER.warn("The built-in voice made no sound for: {}", text);
-				return "error";
+				return null;
 			}
 			Path part = Files.createTempFile(cache, "say", ".wav");
 			Files.write(part, WavPlayer.wav(pcm(audio.getSamples()), audio.getSampleRate()));
 			Files.move(part, wav, StandardCopyOption.REPLACE_EXISTING);
 		}
-		WavPlayer.play(wav, pitch);
-		return "";
+		return wav;
 	}
 
 	private static synchronized com.k2fsa.sherpa.onnx.GeneratedAudio generate(Voice v, String text, float speed, int sid) {

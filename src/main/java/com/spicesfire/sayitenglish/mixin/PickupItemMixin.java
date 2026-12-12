@@ -70,7 +70,8 @@ abstract class PickupItemMixin implements PickupRecovery.Source {
 
 	@Inject(method = "isMergable", at = @At("HEAD"), cancellable = true)
 	private void sayItBlockMerge(CallbackInfoReturnable<Boolean> cir) {
-		if (RandomPickup.held((ItemEntity) (Object) this)) {
+		// Keep any remainder attached to the entity UUID used by the durable debit.
+		if (sayItDebit != 0 || RandomPickup.held((ItemEntity) (Object) this)) {
 			cir.setReturnValue(false);
 		}
 	}

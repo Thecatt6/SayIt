@@ -9,6 +9,19 @@ permissions:
   contents: read
 
 jobs:
+  pack:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test AutoModpack preparation
+        run: python scripts/test_prepare_automodpack.py
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -26,12 +39,13 @@ jobs:
           java-version: '25'
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Test AutoModpack preparation
-        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_prepare_automodpack.py
       - name: Build and collect the release JAR
         run: bash gradlew :1.21.5-fabric:buildAndCollect :1.21.5-fabric:runGameTest --no-daemon
       - name: Test the client in a temporary world
-        run: xvfb-run -a bash gradlew :1.21.5-fabric:runClientGameTest --no-daemon
+        run: |
+          export SAYIT_TTS_FIXTURE="$RUNNER_TEMP/vits-piper-en_US-lessac-medium-int8.tar.bz2"
+          curl --fail --location --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium-int8.tar.bz2 -o "$SAYIT_TTS_FIXTURE"
+          xvfb-run -a bash gradlew :1.21.5-fabric:runClientGameTest --no-daemon
       - name: Test native speech recognition with Simple Voice Chat installed
         run: |
           export SAYIT_SPEECH_FIXTURE="$RUNNER_TEMP/sayit-speech"
