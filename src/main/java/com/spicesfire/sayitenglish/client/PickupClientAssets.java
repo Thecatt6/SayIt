@@ -11,15 +11,14 @@ import com.spicesfire.sayitenglish.PickupAssetStatus;
 import com.spicesfire.sayitenglish.PickupAssets;
 import com.spicesfire.sayitenglish.platform.ClientPlatform;
 
-import net.minecraft.client.Minecraft;
-
 final class PickupClientAssets {
 	private static final Object CLIENT = new Object();
 	private static Packets.PickupPlan plan;
 	private static List<Assets> selected = List.of();
+	private static List<Assets> sampled;
 	private static List<PickupAssetStatus.Language> lastReport = List.of();
+	private static CompletableFuture<List<PickupAssetStatus.Language>> snapshot;
 	private static int poll, heartbeat;
-	private static boolean checking;
 
 	private record Assets(String code, PickupAssets.Asset model, PickupAssets.Asset voice) {
 		PickupAssetStatus.Language status() {
@@ -64,33 +63,38 @@ final class PickupClientAssets {
 		PickupAssets.update(CLIENT, files);
 	}
 
-	static void tick(Minecraft mc) {
+	static void tick() {
 		if (selected.isEmpty() || !ClientPlatform.I.serverHasChannel(Packets.PickupAssetReport.TYPE)) {
 			return;
 		}
 		heartbeat--;
-		if (checking || poll-- > 0) {
+		if (snapshot != null) {
+			if (!snapshot.isDone()) {
+				return;
+			}
+			var files = snapshot.getNow(List.of());
+			snapshot = null;
+			if (selected == sampled && !files.isEmpty() && (heartbeat <= 0 || !files.equals(lastReport))) {
+				ClientPlatform.I.sendToServer(new Packets.PickupAssetReport(files));
+				lastReport = files;
+				heartbeat = 100;
+			}
+			sampled = null;
+		}
+		if (poll-- > 0) {
 			return;
 		}
 		poll = 39;
-		checking = true;
-		var current = selected;
-		CompletableFuture.supplyAsync(() -> current.stream().map(Assets::status).toList())
-				.whenComplete((files, failure) -> mc.execute(() -> {
-					checking = false;
-					if (failure == null && current == selected
-							&& ClientPlatform.I.serverHasChannel(Packets.PickupAssetReport.TYPE)
-							&& (heartbeat <= 0 || !files.equals(lastReport))) {
-						ClientPlatform.I.sendToServer(new Packets.PickupAssetReport(files));
-						lastReport = files;
-						heartbeat = 100;
-					}
-				}));
+		var current = sampled = selected;
+		snapshot = CompletableFuture.supplyAsync(() -> current.stream().map(Assets::status).toList())
+				.exceptionally(failure -> List.of());
 	}
 
 	static void leave() {
 		plan = null;
 		selected = List.of();
+		sampled = null;
+		snapshot = null;
 		lastReport = List.of();
 		PickupAssets.update(CLIENT, List.of());
 	}

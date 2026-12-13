@@ -44,6 +44,10 @@ if (name == "1.21.5-fabric") {
         modId = "sayitenglish_test"
         eula = providers.environmentVariable("CI").map { it == "true" }.orElse(false)
     }
+    // Fabric's test synchronizer can fail in CI during normal client network traffic (fabric-api#4415).
+    loom.runs.matching { it.name == "clientGameTest" }.configureEach {
+        vmArgs("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+    }
     sourceSets.named("gametest") {
         java.setSrcDirs(listOf(rootProject.file("src/gametest/java")))
         resources.setSrcDirs(listOf(rootProject.file("src/gametest/resources")))

@@ -146,7 +146,7 @@ public final class SayItClient {
 			return;
 		}
 		//? if fabric && >=1.21.5 && <1.21.6 {
-		/*PickupClientAssets.tick(mc);
+		/*PickupClientAssets.tick();
 		if (ClientCompat.currentScreen(mc) instanceof RandomPickupScreen) {
 			return;
 		}
