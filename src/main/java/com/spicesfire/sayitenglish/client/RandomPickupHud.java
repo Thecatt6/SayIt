@@ -124,7 +124,7 @@ final class RandomPickupHud {
 
 	private static void open(Packets.PickupOffer offer, String serverWord) {
 		Minecraft mc = Minecraft.getInstance();
-		Item item = ChallengeManager.item(offer.item());
+		var item = ChallengeManager.item(offer.item());
 		Languages.Lang language = Languages.of(offer.language());
 		if (item == null || !Languages.known(offer.language()) || !language.offline() || mc.player == null) {
 			send(offer.id(), Packets.PickupAnswer.UNAVAILABLE);
