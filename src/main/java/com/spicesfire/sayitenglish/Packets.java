@@ -129,6 +129,86 @@ public final class Packets {
 		*///?}
 	}
 
+	public record PickupAssetReport(List<PickupAssetStatus.Language> languages) implements ModPacket {
+		public static final ModPacketType<PickupAssetReport> TYPE = Packets.type("pickup_asset_report",
+				(b, p) -> writeAssetLanguages(b, p.languages()), b -> new PickupAssetReport(readAssetLanguages(b)));
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	public record PickupAssetQuery(long request, int playerIndex, String search) implements ModPacket {
+		public static final ModPacketType<PickupAssetQuery> TYPE = Packets.type("pickup_asset_query", (b, p) -> {
+			b.writeVarLong(p.request());
+			b.writeVarInt(p.playerIndex());
+			b.writeUtf(p.search(), 16);
+		}, b -> new PickupAssetQuery(b.readVarLong(), b.readVarInt(), b.readUtf(16)));
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	public record PickupAssetView(long request, int playerIndex, int players, String name, int state,
+			List<PickupAssetStatus.Language> languages) implements ModPacket {
+		public static final int REPORTED = 0, WAITING = 1, OLD_CLIENT = 2, INACTIVE = 3, NO_MATCH = 4, DENIED = 5;
+		public static final ModPacketType<PickupAssetView> TYPE = Packets.type("pickup_asset_view", (b, p) -> {
+			b.writeVarLong(p.request());
+			b.writeVarInt(p.playerIndex());
+			b.writeVarInt(p.players());
+			b.writeUtf(p.name(), 64);
+			b.writeByte(p.state());
+			writeAssetLanguages(b, p.languages());
+		}, b -> new PickupAssetView(b.readVarLong(), b.readVarInt(), b.readVarInt(), b.readUtf(64),
+				b.readUnsignedByte(), readAssetLanguages(b)));
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	private static void writeAssetLanguages(FriendlyByteBuf b, List<PickupAssetStatus.Language> languages) {
+		b.writeVarInt(languages.size());
+		for (var language : languages) {
+			b.writeUtf(language.code(), 16);
+			writeAssetStatus(b, language.model());
+			writeAssetStatus(b, language.voice());
+		}
+	}
+
+	private static List<PickupAssetStatus.Language> readAssetLanguages(FriendlyByteBuf b) {
+		int size = b.readVarInt();
+		if (size < 0 || size > 64) {
+			throw new IllegalArgumentException("Invalid pickup language report size");
+		}
+		List<PickupAssetStatus.Language> languages = new ArrayList<>(size);
+		for (int i = 0; i < size; i++) {
+			languages.add(new PickupAssetStatus.Language(b.readUtf(16), readAssetStatus(b), readAssetStatus(b)));
+		}
+		return List.copyOf(languages);
+	}
+
+	private static void writeAssetStatus(FriendlyByteBuf b, PickupAssetStatus status) {
+		b.writeByte(status.stage().ordinal());
+		b.writeByte(status.percent());
+	}
+
+	private static PickupAssetStatus readAssetStatus(FriendlyByteBuf b) {
+		int kind = b.readUnsignedByte();
+		var stages = PickupAssetStatus.Stage.values();
+		return new PickupAssetStatus(kind < stages.length ? stages[kind] : PickupAssetStatus.Stage.UNKNOWN, b.readByte());
+	}
+
 	public record PickupOffer(long id, String item, int count, String language, int seconds, int passScore) implements ModPacket {
 		public static final ModPacketType<PickupOffer> TYPE = Packets.type("pickup_offer", (b, p) -> p.write(b), PickupOffer::read);
 		public void write(FriendlyByteBuf b) {

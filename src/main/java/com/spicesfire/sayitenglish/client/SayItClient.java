@@ -71,6 +71,7 @@ public final class SayItClient {
 		c.receivePacket(Packets.PickupStatus.TYPE, RandomPickupScreen::receive);
 		c.receivePacket(Packets.PickupVoiceOffer.TYPE, RandomPickupScreen::openVoice);
 		c.receivePacket(Packets.PickupPlan.TYPE, PickupClientAssets::receive);
+		c.receivePacket(Packets.PickupAssetView.TYPE, PickupAssetAdminScreen::receive);
 		*///?}
 		c.receivePacket(Packets.Challenge.TYPE, ChallengeSession::start);
 		c.receivePacket(Packets.Sync.TYPE, s -> {
@@ -145,7 +146,8 @@ public final class SayItClient {
 			return;
 		}
 		//? if fabric && >=1.21.5 && <1.21.6 {
-		/*if (ClientCompat.currentScreen(mc) instanceof RandomPickupScreen) {
+		/*PickupClientAssets.tick(mc);
+		if (ClientCompat.currentScreen(mc) instanceof RandomPickupScreen) {
 			return;
 		}
 		*///?}

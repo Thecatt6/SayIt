@@ -53,6 +53,7 @@ public final class RandomPickup {
 		p.clientboundPacket(Packets.PickupVoiceOffer.TYPE);
 		p.clientboundPacket(Packets.PickupPlan.TYPE);
 		p.serverboundPacket(Packets.PickupAnswer.TYPE, RandomPickup::answer);
+		PickupAssetMonitoring.init();
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> prepareServerAssets(server, RandomAdmin.rules(server)));
 		p.onServerTickEnd(RandomPickup::tick);
 		p.onLeave(RandomPickup::leave);

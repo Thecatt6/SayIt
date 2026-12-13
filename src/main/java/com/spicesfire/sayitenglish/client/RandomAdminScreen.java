@@ -98,10 +98,19 @@ public final class RandomAdminScreen extends Screen {
 					.bounds(x + 255, top + 118, 45, 20).build());
 		}
 		boolean unlockControl = rules.permanentUnlocks() != null;
+		boolean assets = false;
+		//? if fabric && >=1.21.5 && <1.21.6 {
+		/*assets = unlockControl && ClientPlatform.I.serverHasChannel(Packets.PickupAssetQuery.TYPE);
+		if (assets) {
+			addRenderableWidget(Button.builder(Component.translatable("sayitenglish.assets.button"),
+					b -> ClientCompat.openScreen(minecraft, new PickupAssetAdminScreen(this)))
+					.bounds(x + 152, top + 165, 94, 20).build());
+		}
+		*///?}
 		int ruleY = top + (unlockControl ? 142 : 165);
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-				.bounds(x + (unlockControl ? 152 : 90), top + (unlockControl ? 165 : 142),
-						unlockControl ? 148 : 120, 20).build());
+				.bounds(x + (assets ? 250 : unlockControl ? 152 : 90), top + (unlockControl ? 165 : 142),
+						assets ? 50 : unlockControl ? 148 : 120, 20).build());
 		if (rules.pickup() != null) {
 			var label = Component.translatable("sayitenglish.random.pickup",
 					Component.translatable(rules.pickup() ? "options.on" : "options.off"));

@@ -17,7 +17,10 @@ public final class PickupAssetsTest {
 			}
 			var target = root.resolve("models").resolve("model.zip");
 			var asset = new PickupAssets.Asset(target, source.toUri().toString(), Files.size(source), () -> Files.exists(target));
+			assert PickupAssets.status(asset).stage() == PickupAssetStatus.Stage.QUEUED;
+			assert PickupAssets.status(null).stage() == PickupAssetStatus.Stage.UNAVAILABLE;
 			PickupAssets.install(asset);
+			assert PickupAssets.status(asset).stage() == PickupAssetStatus.Stage.READY;
 			assert Files.mismatch(source, target) == -1;
 			PickupAssets.install(asset);
 			assert Files.mismatch(source, target) == -1;

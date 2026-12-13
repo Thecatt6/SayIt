@@ -70,6 +70,12 @@ background when joining. It updates that list when an operator changes the langu
 the introduction and the language picker. A pickup that needs an asset which is still downloading is released
 without penalty.
 
+Open **Downloads** in `/sayitenglish random_settings` to see the status of each enabled language for an
+online player. Search by Minecraft username or use the arrows to switch players. Recognition and built-in
+pronunciation are shown separately, with progress when the file size is known. The panel updates automatically
+with reports from compatible clients. Reports contain language codes and download status and are kept in memory
+while the player is connected. The server checks operator permissions on every request.
+
 The original world item stays in its chunk while a challenge is queued or running. A disconnect or restart releases
 the reservation back into the world. Delivery writes a debit record before atomically saving the player's inventory
 and receipt. If Minecraft restarts with an older save of the item entity, the debit is replayed once against it.

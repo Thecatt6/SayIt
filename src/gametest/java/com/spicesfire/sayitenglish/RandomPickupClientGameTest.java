@@ -1,6 +1,7 @@
 package com.spicesfire.sayitenglish;
 
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.spicesfire.sayitenglish.client.ChallengeSession;
 import com.spicesfire.sayitenglish.client.DownloadAsk;
@@ -50,6 +51,7 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			click(context, "sayitenglish.random.unlock_every");
 			context.waitTicks(10);
+			verifyDownloadPanel(context);
 			context.runOnClient(mc -> mc.setScreen(new InventoryScreen(mc.player)));
 
 			server.runOnServer(instance -> {
@@ -103,6 +105,24 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 		return entity;
 	}
 
+	private static void verifyDownloadPanel(ClientGameTestContext context) {
+		click(context, "sayitenglish.assets.button");
+		context.waitFor(mc -> mc.screen != null && mc.screen.getTitle().getContents() instanceof TranslatableContents text
+				&& text.getKey().equals("sayitenglish.assets.title"), 100);
+		var response = new AtomicReference<Packets.PickupAssetView>();
+		context.runOnClient(mc -> {
+			ClientPlayNetworking.unregisterReceiver(Packets.PickupAssetView.TYPE.channel());
+			ClientPlayNetworking.registerReceiver(Packets.PickupAssetView.TYPE.type(), (view, ignored) -> response.set(view));
+		});
+		context.waitFor(mc -> {
+			var view = response.get();
+			return view != null && view.state() == Packets.PickupAssetView.REPORTED
+					&& view.name().equals(mc.player.getGameProfile().getName()) && view.players() == 1
+					&& view.languages().stream().anyMatch(language -> language.code().equals("en")
+							&& language.model().stage() != PickupAssetStatus.Stage.UNKNOWN);
+		}, 160);
+	}
+
 	private static void click(ClientGameTestContext context, String key) {
 		context.runOnClient(mc -> {
 			Button toggle = mc.screen.children().stream()
@@ -139,6 +159,17 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 				return RandomAdmin.rules(player).allowServerRecognition();
 			});
 			context.runOnClient(mc -> ClientPlatform.I.sendToServer(new Packets.RandomRulesRequest(5, Boolean.toString(!previous))));
+			var response = new AtomicReference<Packets.PickupAssetView>();
+			context.runOnClient(mc -> {
+				ClientPlayNetworking.unregisterReceiver(Packets.PickupAssetView.TYPE.channel());
+				ClientPlayNetworking.registerReceiver(Packets.PickupAssetView.TYPE.type(), (view, ignored) -> response.set(view));
+				ClientPlatform.I.sendToServer(new Packets.PickupAssetQuery(1, 0, ""));
+			});
+			context.waitFor(mc -> {
+				var view = response.get();
+				return view != null && view.state() == Packets.PickupAssetView.DENIED
+						&& view.players() == 0 && view.name().isEmpty() && view.languages().isEmpty();
+			}, 100);
 			context.waitTicks(10);
 			server.runOnServer(instance -> {
 				var player = instance.getPlayerList().getPlayers().getFirst();
