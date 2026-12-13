@@ -97,9 +97,12 @@ public final class RandomPickup {
 	}
 
 	static boolean enabled(ServerPlayer player) {
+		return configured(player) && PickupRecovery.available(player);
+	}
+
+	static boolean configured(ServerPlayer player) {
 		return Platform.I.canSendTo(player, Packets.PickupOffer.TYPE)
 				&& Platform.I.canSendTo(player, Packets.PickupStatus.TYPE)
-				&& PickupRecovery.available(player)
 				&& RandomAdmin.rules(player).pickupChallenges();
 	}
 

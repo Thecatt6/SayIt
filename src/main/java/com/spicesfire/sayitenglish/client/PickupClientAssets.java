@@ -44,6 +44,11 @@ final class PickupClientAssets {
 			ChallengeSession.askLanguage = false;
 			DownloadAsk.reset();
 		}
+		if (next.active() && !active()) {
+			ChallengeSession.stop();
+			ChallengeSession.banner = null;
+			TeacherTalk.forget();
+		}
 		plan = next;
 		selected = next.active() ? Arrays.stream(next.languages().split(","))
 				.filter(Languages::known).map(Languages::of).filter(Languages.Lang::offline).distinct()

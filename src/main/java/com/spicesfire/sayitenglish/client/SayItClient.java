@@ -67,9 +67,10 @@ public final class SayItClient {
 
 		c.receivePacket(Packets.RandomRulesReply.TYPE, RandomAdminScreen::receive);
 		//? if fabric && >=1.21.5 && <1.21.6 {
-		/*c.receivePacket(Packets.PickupOffer.TYPE, RandomPickupScreen::open);
-		c.receivePacket(Packets.PickupStatus.TYPE, RandomPickupScreen::receive);
-		c.receivePacket(Packets.PickupVoiceOffer.TYPE, RandomPickupScreen::openVoice);
+		/*RandomPickupHud.init(c);
+		c.receivePacket(Packets.PickupOffer.TYPE, RandomPickupHud::open);
+		c.receivePacket(Packets.PickupStatus.TYPE, RandomPickupHud::receive);
+		c.receivePacket(Packets.PickupVoiceOffer.TYPE, RandomPickupHud::openVoice);
 		c.receivePacket(Packets.PickupPlan.TYPE, PickupClientAssets::receive);
 		c.receivePacket(Packets.PickupAssetView.TYPE, PickupAssetAdminScreen::receive);
 		*///?}
@@ -87,6 +88,9 @@ public final class SayItClient {
 		c.receivePacket(Packets.Others.TYPE, p -> OthersHud.entries = p.entries());
 		c.receivePacket(Packets.AskLanguage.TYPE, p -> ChallengeSession.askLanguage = true);
 		c.onWorldLeave(() -> {
+			//? if fabric && >=1.21.5 && <1.21.6 {
+			/*RandomPickupHud.leave();
+			*///?}
 			PickupClientAssets.leave();
 			RandomAdminScreen.forget();
 			ChallengeSession.stop();
@@ -147,9 +151,7 @@ public final class SayItClient {
 		}
 		//? if fabric && >=1.21.5 && <1.21.6 {
 		/*PickupClientAssets.tick();
-		if (ClientCompat.currentScreen(mc) instanceof RandomPickupScreen) {
-			return;
-		}
+		RandomPickupHud.tick(mc);
 		*///?}
 		RandomAdminScreen.tick(mc);
 		if (Microphone.deadSilent && !macHelpShown && Microphone.silentKey().endsWith("_mac")) {
@@ -197,6 +199,14 @@ public final class SayItClient {
 			SpeechEngine.forConfig(Config.get().engine, ChallengeSession.language).prepare(ChallengeSession.language);
 		}
 		while (typeKey.consumeClick()) {
+			//? if fabric && >=1.21.5 && <1.21.6 {
+			/*if (PickupClientAssets.active()) {
+				if (ClientCompat.currentScreen(mc) == null) {
+					RandomPickupHud.chooseLocal();
+				}
+				continue;
+			}
+			*///?}
 			if (ChallengeSession.current != null && ClientCompat.currentScreen(mc) == null) {
 				ClientCompat.openScreen(mc, ChallengeSession.quiz != null ? new QuizScreen() : new TypeAnswerScreen());
 			}
@@ -250,6 +260,14 @@ public final class SayItClient {
 
 	/** The listen key: reads the word of the challenge (or the last one) aloud; slowly with the slow key. */
 	public static void listen(boolean slow) {
+		//? if fabric && >=1.21.5 && <1.21.6 {
+		/*if (PickupClientAssets.active()) {
+			if (ClientCompat.currentScreen(Minecraft.getInstance()) == null) {
+				RandomPickupHud.pronounce(slow);
+			}
+			return;
+		}
+		*///?}
 		String text = ChallengeSession.lastTarget;
 		if (ChallengeSession.current != null && ChallengeSession.prompt != null) {
 			boolean recall = Config.get().mode.equals("recall") && !Words.gameIsTarget();

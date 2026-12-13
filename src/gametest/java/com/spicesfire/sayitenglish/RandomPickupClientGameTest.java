@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import com.spicesfire.sayitenglish.client.ChallengeSession;
 import com.spicesfire.sayitenglish.client.DownloadAsk;
 import com.spicesfire.sayitenglish.client.RandomAdminScreen;
+import com.spicesfire.sayitenglish.client.PickupHudGameTest;
 import com.spicesfire.sayitenglish.platform.ClientPlatform;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -52,7 +53,14 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 			click(context, "sayitenglish.random.unlock_every");
 			context.waitTicks(10);
 			verifyDownloadPanel(context);
-			context.runOnClient(mc -> mc.setScreen(new InventoryScreen(mc.player)));
+			context.runOnClient(mc -> mc.setScreen(null));
+			PickupHudGameTest.verify(context);
+			context.runOnClient(mc -> {
+				mc.setScreen(new InventoryScreen(mc.player));
+				ClientPlayNetworking.unregisterReceiver(Packets.PickupOffer.TYPE.channel());
+				ClientPlayNetworking.registerReceiver(Packets.PickupOffer.TYPE.type(), (offer, ignored) ->
+						ClientPlayNetworking.send(new Packets.PickupAnswer(offer.id(), Packets.PickupAnswer.UNAVAILABLE)));
+			});
 
 			server.runOnServer(instance -> {
 				var player = instance.getPlayerList().getPlayers().getFirst();
@@ -69,7 +77,7 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 					throw new AssertionError("The item was not reserved at pickup");
 				}
 			});
-			// The open inventory prevents the offer from replacing the player's current screen.
+			// An unavailable recognizer releases the held stack without penalty.
 			context.waitFor(mc -> mc.player != null && mc.player.getInventory().countItem(Items.DIAMOND) == 3, 100);
 			context.runOnClient(mc -> {
 				mc.setScreen(null);

@@ -332,7 +332,7 @@ public final class ChallengeManager {
 	 */
 	public static int ask(ServerPlayer player, String stem, String itemId) {
 		State s = state(player);
-		if (s.progress.language == null || s.paused || player.isSpectator()
+		if (pickupMode(player) || s.progress.language == null || s.paused || player.isSpectator()
 				|| !Platform.I.canSendTo(player, Packets.Challenge.TYPE)) {
 			return -1;
 		}
@@ -476,6 +476,14 @@ public final class ChallengeManager {
 				pr.lost, streak(pr), pr.level, new ArrayList<>(pr.mobs()), goals(pr)));
 	}
 
+	private static boolean pickupMode(ServerPlayer player) {
+		//? if fabric && >=1.21.5 && <1.21.6 {
+		/*return RandomPickup.configured(player);
+		*///?} else {
+		return false;
+		//?}
+	}
+
 	// ------------------------------------------------------------------ tick
 
 	private static void tick(MinecraftServer server) {
@@ -498,8 +506,7 @@ public final class ChallengeManager {
 			}
 			State s = state(player);
 			respawnDictionary(player, s);
-			//? if fabric && >=1.21.5 && <1.21.6 {
-			/*if (RandomPickup.enabled(player)) {
+			if (pickupMode(player)) {
 				if (s.active != null) {
 					Platform.I.sendToPlayer(player, new Packets.Cancel(s.active.id()));
 					s.active = null;
@@ -507,7 +514,6 @@ public final class ChallengeManager {
 				s.queue.clear();
 				continue;
 			}
-			*///?}
 			if (s.progress.language == null) {
 				continue; // nothing is asked until a language has been chosen
 			}
@@ -1050,7 +1056,7 @@ public final class ChallengeManager {
 	 * name is asked at the first hit. Pets, named creatures and other players are never locked.
 	 */
 	private static boolean creatureLocked(net.minecraft.world.entity.player.Player p, net.minecraft.world.entity.Entity target, boolean attack) {
-		if (!(p instanceof ServerPlayer player) || !Config.get().creatureLock
+		if (!(p instanceof ServerPlayer player) || !Config.get().creatureLock || pickupMode(player)
 				|| !(target instanceof net.minecraft.world.entity.LivingEntity living)
 				|| target instanceof net.minecraft.world.entity.player.Player
 				|| target instanceof net.minecraft.world.entity.decoration.ArmorStand
@@ -1171,6 +1177,9 @@ public final class ChallengeManager {
 	 */
 	/** 1.3.6: a wish to a piglin: its name is asked (said right, the piglin is more likely to throw it). */
 	private static void barterWish(ServerPlayer player, int entityId, String item) {
+		if (pickupMode(player)) {
+			return;
+		}
 		State s = state(player);
 		if (s.active != null || s.paused || s.examOn || s.progress.language == null || !Barter.ITEMS.containsKey(item)) {
 			return;
@@ -1184,6 +1193,9 @@ public final class ChallengeManager {
 	}
 
 	private static void practice(ServerPlayer player, int what, String picked) {
+		if (pickupMode(player)) {
+			return;
+		}
 		if (what == Packets.EXAM) {
 			startExam(player, picked);
 			return;

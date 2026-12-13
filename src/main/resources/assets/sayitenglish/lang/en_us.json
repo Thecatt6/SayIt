@@ -666,5 +666,13 @@
   "sayitenglish.assets.status.queued": "Queued",
   "sayitenglish.assets.status.failed": "Failed",
   "sayitenglish.assets.status.unavailable": "Unavailable",
-  "sayitenglish.assets.progress": "Downloading · %s%%"
+  "sayitenglish.assets.progress": "Downloading · %s%%",
+  "key.sayitenglish.pickup_server": "Use server voice for pickup",
+  "key.sayitenglish.pickup_cancel": "Cancel the pickup challenge",
+  "sayitenglish.pickup.hud_server": "[%s] Use Simple Voice Chat",
+  "sayitenglish.pickup.hud_local": "[%s] Use local recognition",
+  "sayitenglish.pickup.hud_no_local": "Local recognition model unavailable",
+  "sayitenglish.pickup.hud_play": "[%s] Listen to pronunciation",
+  "sayitenglish.pickup.hud_cancel": "[%s] Cancel",
+  "sayitenglish.pickup.hud_cancelling": "Cancelling…"
 }

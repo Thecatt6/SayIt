@@ -629,5 +629,13 @@
   "sayitenglish.assets.status.queued": "In coda",
   "sayitenglish.assets.status.failed": "Errore",
   "sayitenglish.assets.status.unavailable": "Non disponibile",
-  "sayitenglish.assets.progress": "In download · %s%%"
+  "sayitenglish.assets.progress": "In download · %s%%",
+  "key.sayitenglish.pickup_server": "Usa la voce sul server per la raccolta",
+  "key.sayitenglish.pickup_cancel": "Annulla la sfida di raccolta",
+  "sayitenglish.pickup.hud_server": "[%s] Usa Simple Voice Chat",
+  "sayitenglish.pickup.hud_local": "[%s] Usa il microfono in locale",
+  "sayitenglish.pickup.hud_no_local": "Modello locale non disponibile",
+  "sayitenglish.pickup.hud_play": "[%s] Ascolta la pronuncia",
+  "sayitenglish.pickup.hud_cancel": "[%s] Annulla",
+  "sayitenglish.pickup.hud_cancelling": "Annullamento…"
 }

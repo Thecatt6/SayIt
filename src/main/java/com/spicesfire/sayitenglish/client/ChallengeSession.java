@@ -131,6 +131,9 @@ public final class ChallengeSession {
 	private static final java.util.Random RANDOM = new java.util.Random();
 
 	public static void start(Packets.Challenge c) {
+		if (PickupClientAssets.active()) {
+			return;
+		}
 		stop();
 		if (Config.get().randomLanguage && (c.kind().equals("word") || c.kind().equals("block"))) {
 			String pick = randomLanguage();
@@ -355,7 +358,7 @@ public final class ChallengeSession {
 	public static void planQuiz(boolean screenOpen) {
 		int often = Config.get().quiz;
 		long now = System.currentTimeMillis();
-		if (often <= 0 || !synced || askLanguage || words.isEmpty() || Config.get().paused) {
+		if (PickupClientAssets.active() || often <= 0 || !synced || askLanguage || words.isEmpty() || Config.get().paused) {
 			nextQuiz = 0;
 			return;
 		}
@@ -384,6 +387,11 @@ public final class ChallengeSession {
 	 */
 	public static void bedQuiz(Minecraft mc) {
 		boolean sleeping = mc.player != null && mc.player.isSleeping();
+		if (PickupClientAssets.active()) {
+			bedLeft = 0;
+			wasSleeping = sleeping;
+			return;
+		}
 		if (sleeping && !wasSleeping && Config.get().bedQuiz && synced && !askLanguage && !words.isEmpty()
 				&& !Config.get().paused) {
 			bedLeft = 3;
@@ -506,7 +514,7 @@ public final class ChallengeSession {
 	public static void planExam(boolean screenOpen) {
 		int minutes = Config.get().examMinutes;
 		long now = System.currentTimeMillis();
-		if (minutes <= 0 || !synced || askLanguage || words.size() < 3 || Config.get().paused) {
+		if (PickupClientAssets.active() || minutes <= 0 || !synced || askLanguage || words.size() < 3 || Config.get().paused) {
 			nextExam = 0;
 			return;
 		}

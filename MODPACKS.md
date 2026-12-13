@@ -68,7 +68,10 @@ are specific to the player and world, apply regardless of the language drawn, an
 The client begins downloading missing recognition models and built-in voices for the enabled languages in the
 background when joining. It updates that list when an operator changes the languages. Dedicated servers skip
 the introduction and the language picker. A pickup that needs an asset which is still downloading is released
-without penalty.
+without penalty. The pickup prompt appears in a small panel at the top of the HUD, so the player can keep
+moving and looking around. Press the displayed listen key to hear the item, or choose local or server voice
+with the on-screen key prompts when Simple Voice Chat is offered. While pickup challenges are enabled, the teacher
+does not comment on gameplay and the original automatic questions are suppressed.
 
 Open **Downloads** in `/sayitenglish random_settings` to see the status of each enabled language for an
 online player. Search by Minecraft username or use the arrows to switch players. Recognition and built-in

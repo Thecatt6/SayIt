@@ -33,7 +33,7 @@ public final class TeacherTalk {
 	/** Called once a second from the client tick. */
 	static void tick(Minecraft mc) {
 		Config c = Config.get();
-		if (c.teacherTalk <= 0 || !c.teacher || c.paused || mc.player == null || mc.level == null
+		if (PickupClientAssets.active() || c.teacherTalk <= 0 || !c.teacher || c.paused || mc.player == null || mc.level == null
 				|| !ChallengeSession.synced || ChallengeSession.askLanguage || ChallengeSession.current != null
 				|| ClientCompat.currentScreen(mc) != null) {
 			pending = null;
@@ -191,6 +191,7 @@ public final class TeacherTalk {
 
 	/** Leaving the world: start fresh next time. */
 	static void forget() {
+		pending = null;
 		lastHeld = "";
 		wasRaining = null;
 		wasNight = null;
