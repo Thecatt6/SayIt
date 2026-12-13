@@ -9,7 +9,9 @@ import com.spicesfire.sayitenglish.platform.ClientPlatform;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -46,12 +48,14 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			click(context, "sayitenglish.random.server_voice");
 			context.waitTicks(10);
-			context.setScreen(() -> null);
+			click(context, "sayitenglish.random.unlock_every");
+			context.waitTicks(10);
+			context.runOnClient(mc -> mc.setScreen(new InventoryScreen(mc.player)));
 
 			server.runOnServer(instance -> {
 				var player = instance.getPlayerList().getPlayers().getFirst();
 				var rules = RandomAdmin.rules(player);
-				if (!rules.pickupChallenges() || !rules.allowServerRecognition()) {
+				if (!rules.pickupChallenges() || !rules.allowServerRecognition() || !rules.permanentUnlocks()) {
 					throw new AssertionError("The server did not apply the admin toggles");
 				}
 				ItemStack stack = new ItemStack(Items.DIAMOND, 3);
@@ -63,10 +67,40 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 					throw new AssertionError("The item was not reserved at pickup");
 				}
 			});
-			// A fresh test client has no speech models. A rejected offer must return the entire stack.
+			// The open inventory prevents the offer from replacing the player's current screen.
 			context.waitFor(mc -> mc.player != null && mc.player.getInventory().countItem(Items.DIAMOND) == 3, 100);
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				ClientPlayNetworking.unregisterReceiver(Packets.PickupOffer.TYPE.channel());
+				ClientPlayNetworking.registerReceiver(Packets.PickupOffer.TYPE.type(), (offer, ignored) -> {
+					ClientPlayNetworking.send(new Packets.PickupAnswer(offer.id(), Packets.PickupAnswer.READY));
+					ClientPlayNetworking.send(new Packets.PickupAnswer(offer.id(), 100));
+				});
+			});
+			server.runOnServer(instance -> {
+				var player = instance.getPlayerList().getPlayers().getFirst();
+				if (!RandomPickup.held(touchGold(player))) {
+					throw new AssertionError("New gold pickup must be challenged");
+				}
+			});
+			context.waitFor(mc -> mc.player.getInventory().countItem(Items.GOLD_INGOT) == 1, 100);
+			server.runOnServer(instance -> {
+				var player = instance.getPlayerList().getPlayers().getFirst();
+				RandomPickup.leave(player); // clear the in-memory cache to verify the persisted unlock
+				if (!touchGold(player).isRemoved() || player.getInventory().countItem(Items.GOLD_INGOT) != 2) {
+					throw new AssertionError("A learned item was challenged again");
+				}
+			});
 		}
 		rejectNonAdminOnDedicatedServer(context);
+	}
+
+	private static ItemEntity touchGold(net.minecraft.server.level.ServerPlayer player) {
+		var entity = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), new ItemStack(Items.GOLD_INGOT));
+		entity.setNoPickUpDelay();
+		player.level().addFreshEntity(entity);
+		entity.playerTouch(player);
+		return entity;
 	}
 
 	private static void click(ClientGameTestContext context, String key) {
@@ -83,10 +117,17 @@ public final class RandomPickupClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void rejectNonAdminOnDedicatedServer(ClientGameTestContext context) {
+		context.runOnClient(mc -> Config.get().guideSeen = false);
 		var properties = new Properties();
 		properties.setProperty("server-ip", "127.0.0.1");
 		properties.setProperty("online-mode", "false");
 		try (var server = context.worldBuilder().createServer(properties); var connection = server.connect()) {
+			context.waitTicks(12);
+			context.runOnClient(mc -> {
+				if (mc.screen != null || ChallengeSession.askLanguage) {
+					throw new AssertionError("A dedicated server must not show the first-join screens");
+				}
+			});
 			boolean previous = server.computeOnServer(instance -> {
 				var player = instance.getPlayerList().getPlayers().getFirst();
 				// Fabric's test connection grants operator privileges to its test player.

@@ -61,6 +61,14 @@ Install the same build on the server and each client. In a test world, run
 The mode uses the server's language list for each qualifying pickup. Items without an available translation
 and speech route are released without a challenge penalty. Disabling every language allows
 ordinary pickup. When enabled for a compatible client, the mode takes over from the original automatic questions.
+The menu can ask at every pickup or permanently unlock each item type after the first correct answer. Unlocks
+are specific to the player and world, apply regardless of the language drawn, and are kept in
+`sayitenglish/pickup-unlocks` when switching back to every pickup.
+
+The client begins downloading missing recognition models and built-in voices for the enabled languages in the
+background when joining. It updates that list when an operator changes the languages. Dedicated servers skip
+the introduction and the language picker. A pickup that needs an asset which is still downloading is released
+without penalty.
 
 The original world item stays in its chunk while a challenge is queued or running. A disconnect or restart releases
 the reservation back into the world. Delivery writes a debit record before atomically saving the player's inventory
@@ -73,7 +81,8 @@ can require manual recovery. Atomic replacement requires a filesystem that suppo
 
 Install Simple Voice Chat for Minecraft 1.21.5 on the server and participating clients. Enable **Server voice**
 in `/sayitenglish random_settings`. Install the model files under `config/sayitenglish/models` on the server,
-and install the language tables under `config/sayitenglish/server-lang/<namespace>/<locale>.json`.
+or let SayIt download the enabled recognition models in the background when starting or updating the rules.
+Install the language tables under `config/sayitenglish/server-lang/<namespace>/<locale>.json`.
 The preparation script below can extract the tables from a Minecraft client installation and from any supplied
 mod JARs or resource packs. Restart the server after changing the tables. [Simple Voice Chat 2.5.30 for Fabric 1.21.5](https://modrinth.com/plugin/simple-voice-chat/version/fabric-1.21.5-2.5.30)
 

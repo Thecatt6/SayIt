@@ -431,6 +431,11 @@ public final class ChallengeManager {
 
 	private static void join(ServerPlayer player) {
 		State s = state(player);
+		//? if fabric && >=1.21.5 && <1.21.6 {
+		/*if (RandomPickup.sendPlan(player, RandomAdmin.rules(player)) && s.progress.language == null) {
+			s.progress.language = "en";
+		}
+		*///?}
 		Platform.I.sendToPlayer(player, new Packets.Cancel(Packets.SERVER_132_ID)); // "this server knows 1.3.2 rules"
 		s.progress.name = player.getName().getString();
 		s.lastReview = server(player).getTickCount() - Config.get().reviewCooldown * 20L + 60 * 20L;

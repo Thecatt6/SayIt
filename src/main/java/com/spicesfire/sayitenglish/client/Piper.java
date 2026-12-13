@@ -181,6 +181,16 @@ final class Piper {
 		return v.supertonic() ? ST_ARCHIVE : "vits-piper-" + v.name() + ".tar.bz2";
 	}
 
+	static com.spicesfire.sayitenglish.PickupAssets.Asset pickupAsset(String language) {
+		Voice voice = VOICE.get(language);
+		if (voice == null || !systemOk()) {
+			return null;
+		}
+		String name = archiveName(voice);
+		return new com.spicesfire.sayitenglish.PickupAssets.Asset(configuredModels().resolve("voices").resolve(name),
+				RELEASE + name, voice.size(), () -> ready(language) || suppliedArchive(voice) != null);
+	}
+
 	private static Path suppliedArchive(Voice v) {
 		String name = archiveName(v);
 		Path distributed = configuredModels().resolve("voices").resolve(name);

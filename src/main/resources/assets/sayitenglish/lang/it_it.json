@@ -607,5 +607,7 @@
   "sayitenglish.pickup.use_local": "Usa riconoscimento locale",
   "sayitenglish.pickup.voice_choice": "Scegli dove elaborare la voce",
   "sayitenglish.pickup.voice_notice": "SayIt elabora in RAM sul server la voce di questa sfida. La chat vocale continua a funzionare normalmente.",
-  "sayitenglish.pickup.voice_wait": "Parla tramite Simple Voice Chat…"
+  "sayitenglish.pickup.voice_wait": "Parla tramite Simple Voice Chat…",
+  "sayitenglish.random.unlock_every": "Chiedi a ogni raccolta",
+  "sayitenglish.random.unlock_permanent": "Sblocco permanente"
 }

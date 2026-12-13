@@ -97,20 +97,28 @@ public final class RandomAdminScreen extends Screen {
 			addRenderableWidget(Button.builder(Component.literal(">"), b -> ClientCompat.openScreen(minecraft, new RandomAdminScreen(rules, page + 1)))
 					.bounds(x + 255, top + 118, 45, 20).build());
 		}
+		boolean unlockControl = rules.permanentUnlocks() != null;
+		int ruleY = top + (unlockControl ? 142 : 165);
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-				.bounds(x + 90, top + 142, 120, 20).build());
+				.bounds(x + (unlockControl ? 152 : 90), top + (unlockControl ? 165 : 142),
+						unlockControl ? 148 : 120, 20).build());
 		if (rules.pickup() != null) {
 			var label = Component.translatable("sayitenglish.random.pickup",
 					Component.translatable(rules.pickup() ? "options.on" : "options.off"));
 			addRenderableWidget(Button.builder(label, b -> send(4, Boolean.toString(!rules.pickup())))
-					.bounds(rules.serverRecognition() == null ? x + 40 : x, top + 165,
+					.bounds(rules.serverRecognition() == null ? x + 40 : x, ruleY,
 							rules.serverRecognition() == null ? 220 : 148, 20).build());
 		}
 		if (rules.serverRecognition() != null) {
 			var label = Component.translatable("sayitenglish.random.server_voice",
 					Component.translatable(rules.serverRecognition() ? "options.on" : "options.off"));
 			addRenderableWidget(Button.builder(label, b -> send(5, Boolean.toString(!rules.serverRecognition())))
-					.bounds(x + 152, top + 165, 148, 20).build());
+					.bounds(x + 152, ruleY, 148, 20).build());
+		}
+		if (unlockControl) {
+			String key = rules.permanentUnlocks() ? "sayitenglish.random.unlock_permanent" : "sayitenglish.random.unlock_every";
+			addRenderableWidget(Button.builder(Component.translatable(key), b -> send(6, Boolean.toString(!rules.permanentUnlocks())))
+					.bounds(x, top + 165, 148, 20).build());
 		}
 	}
 

@@ -13,7 +13,7 @@ import java.util.Optional;
  * Enabling server recognition here does not itself install or activate a voice-chat integration.
  */
 public record RandomChallengeRules(int seconds, int passScore, boolean allowServerRecognition,
-		Set<String> disabledLanguages, boolean pickupChallenges) {
+		Set<String> disabledLanguages, boolean pickupChallenges, boolean permanentUnlocks) {
 	public static final int MIN_SECONDS = 5;
 	public static final int MAX_SECONDS = 120;
 	public static final int MIN_SCORE = 1;
@@ -36,7 +36,12 @@ public record RandomChallengeRules(int seconds, int passScore, boolean allowServ
 
 	public RandomChallengeRules(int seconds, int passScore, boolean allowServerRecognition,
 			Set<String> disabledLanguages) {
-		this(seconds, passScore, allowServerRecognition, disabledLanguages, false);
+		this(seconds, passScore, allowServerRecognition, disabledLanguages, false, false);
+	}
+
+	public RandomChallengeRules(int seconds, int passScore, boolean allowServerRecognition,
+			Set<String> disabledLanguages, boolean pickupChallenges) {
+		this(seconds, passScore, allowServerRecognition, disabledLanguages, pickupChallenges, false);
 	}
 
 	/** Enable or disable a known language; all-disabled is permitted and means no challenge. */
@@ -50,7 +55,11 @@ public record RandomChallengeRules(int seconds, int passScore, boolean allowServ
 		} else {
 			disabled.add(code);
 		}
-		return new RandomChallengeRules(seconds, passScore, allowServerRecognition, disabled, pickupChallenges);
+		return new RandomChallengeRules(seconds, passScore, allowServerRecognition, disabled, pickupChallenges, permanentUnlocks);
+	}
+
+	public java.util.List<Languages.Lang> enabledLanguages() {
+		return new RandomLanguagePolicy(disabledLanguages).enabled();
 	}
 
 	public Optional<Languages.Lang> chooseLanguage(RandomGenerator random) {

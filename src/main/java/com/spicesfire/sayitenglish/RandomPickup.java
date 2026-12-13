@@ -3,13 +3,16 @@ package com.spicesfire.sayitenglish;
 //? if fabric && >=1.21.5 && <1.21.6 {
 /*import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.io.IOException;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
 import com.spicesfire.sayitenglish.platform.Platform;
+import com.spicesfire.sayitenglish.speech.PickupSpeech;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +21,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.LevelResource;
 
 // A claim reserves part of the original ItemEntity. The entity stays in the chunk save while
 // the claim is pending, so a restart releases it without replaying an escrow copy.
@@ -29,6 +33,7 @@ public final class RandomPickup {
 	private static final Map<ItemEntity, Held> HELD = new IdentityHashMap<>();
 	private static final Map<ItemEntity, Released> RELEASED = new WeakHashMap<>();
 	private static final Map<UUID, Offer> OFFERS = new HashMap<>();
+	private static final Map<UUID, PickupUnlocks> UNLOCKS = new HashMap<>();
 
 	private record Held(ItemEntity entity, ItemStack original, int amount, RandomChallengeRules rules) {
 		boolean intact() {
@@ -46,7 +51,9 @@ public final class RandomPickup {
 		p.clientboundPacket(Packets.PickupOffer.TYPE);
 		p.clientboundPacket(Packets.PickupStatus.TYPE);
 		p.clientboundPacket(Packets.PickupVoiceOffer.TYPE);
+		p.clientboundPacket(Packets.PickupPlan.TYPE);
 		p.serverboundPacket(Packets.PickupAnswer.TYPE, RandomPickup::answer);
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> prepareServerAssets(server, RandomAdmin.rules(server)));
 		p.onServerTickEnd(RandomPickup::tick);
 		p.onLeave(RandomPickup::leave);
 		p.onServerStopped(server -> {
@@ -54,8 +61,38 @@ public final class RandomPickup {
 			OFFERS.clear();
 			HELD.clear();
 			RELEASED.clear();
+			UNLOCKS.clear();
+			PickupAssets.update(server, java.util.List.of());
 			PickupVoice.clear();
 		});
+	}
+
+	private static void prepareServerAssets(MinecraftServer server, RandomChallengeRules rules) {
+		var folder = Platform.I.configDir().resolve(SayIt.MOD_ID).resolve("models");
+		var files = rules.pickupChallenges() && rules.allowServerRecognition()
+				? rules.enabledLanguages().stream().map(lang -> PickupAssets.recognition(folder, lang,
+						() -> PickupSpeech.find(folder, lang) != null)).toList()
+				: java.util.List.<PickupAssets.Asset>of();
+		PickupAssets.update(server, files);
+	}
+
+	static void rulesUpdated(MinecraftServer server, RandomChallengeRules rules) {
+		prepareServerAssets(server, rules);
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			sendPlan(player, rules);
+		}
+	}
+
+	static boolean sendPlan(ServerPlayer player, RandomChallengeRules rules) {
+		if (!Platform.I.canSendTo(player, Packets.PickupPlan.TYPE)) {
+			return false;
+		}
+		boolean quiet = ChallengeManager.server(player).isDedicatedServer() || rules.pickupChallenges();
+		String languages = rules.pickupChallenges()
+				? rules.enabledLanguages().stream().map(Languages.Lang::code).collect(java.util.stream.Collectors.joining(","))
+				: "";
+		Platform.I.sendToPlayer(player, new Packets.PickupPlan(rules.pickupChallenges(), quiet, languages));
+		return quiet;
 	}
 
 	static boolean enabled(ServerPlayer player) {
@@ -95,6 +132,9 @@ public final class RandomPickup {
 			return false;
 		}
 		RandomChallengeRules rules = RandomAdmin.rules(player);
+		if (rules.permanentUnlocks() && unlocked(player, item)) {
+			return false;
+		}
 		var language = rules.chooseLanguage(RANDOM);
 		if (language.isEmpty()) {
 			return false;
@@ -148,6 +188,10 @@ public final class RandomPickup {
 			}
 			Held slot = current.item();
 			if (!slot.intact() || player.level() != slot.entity().level()) {
+				QUEUE.cancel(id, current.id()).ifPresent(result -> resolve(player, result));
+				continue;
+			}
+			if (RandomAdmin.rules(player).permanentUnlocks() && unlocked(player, slot.original())) {
 				QUEUE.cancel(id, current.id()).ifPresent(result -> resolve(player, result));
 				continue;
 			}
@@ -261,6 +305,9 @@ public final class RandomPickup {
 						RELEASED.put(entity, new Released(result.player(), slot.original(), slot.amount() - accepted));
 					}
 					if (result.outcome() == ItemChallengeQueue.Outcome.SUCCESS) {
+						if (RandomAdmin.rules(player).permanentUnlocks()) {
+							remember(player, slot.original());
+						}
 						status = Packets.PickupStatus.PASSED;
 					}
 				}
@@ -268,6 +315,35 @@ public final class RandomPickup {
 		}
 		if (announced) {
 			sendStatus(player, result.id(), status);
+		}
+	}
+
+	private static PickupUnlocks unlocks(ServerPlayer player) throws IOException {
+		UUID id = player.getUUID();
+		PickupUnlocks entries = UNLOCKS.get(id);
+		if (entries == null) {
+			var file = ChallengeManager.server(player).getWorldPath(LevelResource.ROOT).resolve(SayIt.MOD_ID)
+					.resolve("pickup-unlocks").resolve(id + ".txt");
+			entries = new PickupUnlocks(file);
+			UNLOCKS.put(id, entries);
+		}
+		return entries;
+	}
+
+	private static boolean unlocked(ServerPlayer player, ItemStack stack) {
+		try {
+			return unlocks(player).knows(ChallengeManager.itemId(stack.getItem()));
+		} catch (IOException e) {
+			SayIt.LOGGER.debug("Could not read pickup unlocks for {}", player.getUUID(), e);
+			return false;
+		}
+	}
+
+	private static void remember(ServerPlayer player, ItemStack stack) {
+		try {
+			unlocks(player).learn(ChallengeManager.itemId(stack.getItem()));
+		} catch (IOException e) {
+			SayIt.LOGGER.warn("Could not save pickup unlock for {}", player.getUUID(), e);
 		}
 	}
 
@@ -312,6 +388,7 @@ public final class RandomPickup {
 			RELEASED.put(slot.entity(), new Released(result.player(), slot.original(), slot.amount()));
 		}
 		closeOffer(player.getUUID());
+		UNLOCKS.remove(player.getUUID());
 	}
 
 	public static void playerDied(ServerPlayer player) {

@@ -84,7 +84,7 @@ public final class Packets {
 
 	/** Server-owned snapshot for the experimental admin menu. */
 	public record RandomRulesReply(int seconds, int passScore, String disabled, boolean open, Boolean pickup,
-			Boolean serverRecognition) implements ModPacket {
+			Boolean serverRecognition, Boolean permanentUnlocks) implements ModPacket {
 		public static final ModPacketType<RandomRulesReply> TYPE = Packets.type("random_rules_reply", (b, p) -> p.write(b), RandomRulesReply::read);
 		public void write(FriendlyByteBuf b) {
 			b.writeVarInt(seconds);
@@ -97,11 +97,29 @@ public final class Packets {
 			if (serverRecognition != null) {
 				b.writeBoolean(serverRecognition);
 			}
+			if (permanentUnlocks != null) {
+				b.writeBoolean(permanentUnlocks);
+			}
 		}
 		static RandomRulesReply read(FriendlyByteBuf b) {
 			return new RandomRulesReply(b.readVarInt(), b.readVarInt(), b.readUtf(1024), b.readBoolean(),
-					b.isReadable() ? b.readBoolean() : null, b.isReadable() ? b.readBoolean() : null);
+					b.isReadable() ? b.readBoolean() : null, b.isReadable() ? b.readBoolean() : null,
+					b.isReadable() ? b.readBoolean() : null);
 		}
+		//? if >=1.20.5 {
+		@Override
+		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }
+		//?} else {
+		/*@Override
+		public Identifier channel() { return TYPE.channel(); }
+		*///?}
+	}
+
+	/** Join and admin updates for clients that can prefetch the server's chosen languages. */
+	public record PickupPlan(boolean active, boolean quietJoin, String languages) implements ModPacket {
+		public static final ModPacketType<PickupPlan> TYPE = Packets.type("pickup_plan", (b, p) -> p.write(b), PickupPlan::read);
+		public void write(FriendlyByteBuf b) { b.writeBoolean(active); b.writeBoolean(quietJoin); b.writeUtf(languages, 1024); }
+		static PickupPlan read(FriendlyByteBuf b) { return new PickupPlan(b.readBoolean(), b.readBoolean(), b.readUtf(1024)); }
 		//? if >=1.20.5 {
 		@Override
 		public Type<? extends CustomPacketPayload> type() { return TYPE.type(); }

@@ -70,6 +70,7 @@ public final class SayItClient {
 		/*c.receivePacket(Packets.PickupOffer.TYPE, RandomPickupScreen::open);
 		c.receivePacket(Packets.PickupStatus.TYPE, RandomPickupScreen::receive);
 		c.receivePacket(Packets.PickupVoiceOffer.TYPE, RandomPickupScreen::openVoice);
+		c.receivePacket(Packets.PickupPlan.TYPE, PickupClientAssets::receive);
 		*///?}
 		c.receivePacket(Packets.Challenge.TYPE, ChallengeSession::start);
 		c.receivePacket(Packets.Sync.TYPE, s -> {
@@ -85,6 +86,7 @@ public final class SayItClient {
 		c.receivePacket(Packets.Others.TYPE, p -> OthersHud.entries = p.entries());
 		c.receivePacket(Packets.AskLanguage.TYPE, p -> ChallengeSession.askLanguage = true);
 		c.onWorldLeave(() -> {
+			PickupClientAssets.leave();
 			RandomAdminScreen.forget();
 			ChallengeSession.stop();
 			ChallengeSession.banner = null;
@@ -155,14 +157,15 @@ public final class SayItClient {
 			message(net.minecraft.network.chat.Component.translatable("sayitenglish.mic.mac_terminal",
 					"/Applications/Minecraft.app/Contents/MacOS/launcher"), false);
 		}
-		if (ChallengeSession.askLanguage) {
+		if (ChallengeSession.askLanguage && !PickupClientAssets.quietJoin()) {
 			if (ClientCompat.currentScreen(mc) == null) {
 				ClientCompat.openScreen(mc, new LanguageScreen(null));
 			}
-		} else if (ChallengeSession.synced && !Config.get().guideSeen && ClientCompat.currentScreen(mc) == null
+		} else if (!PickupClientAssets.quietJoin() && ChallengeSession.synced && !Config.get().guideSeen && ClientCompat.currentScreen(mc) == null
 				&& ChallengeSession.current == null && mc.player != null) {
 			ClientCompat.openScreen(mc, new GuideScreen(null)); // once, after the language is chosen
-		} else if (ChallengeSession.synced && !prepared.equals(ChallengeSession.language) && !ChallengeSession.randomizing()) {
+		} else if (!PickupClientAssets.quietJoin() && ChallengeSession.synced
+				&& !prepared.equals(ChallengeSession.language) && !ChallengeSession.randomizing()) {
 			// load (and, the very first time, download) the language's speech model and read its names as soon as the
 			// server has said which language this player learns
 			boolean firstHere = prepared.isEmpty();
@@ -176,7 +179,9 @@ public final class SayItClient {
 						listenKey.getTranslatedKeyMessage()).withStyle(net.minecraft.ChatFormatting.GRAY), false);
 			}
 		}
-		DownloadAsk.tick(mc); // 1.3.4: "download the speech model?" once nothing else is on screen
+		if (!PickupClientAssets.active()) {
+			DownloadAsk.tick(mc);
+		}
 		if (ChallengeSession.synced) {
 			UpdateNotice.check(); // 1.3.5: once per game, in the background
 		}
@@ -185,7 +190,8 @@ public final class SayItClient {
 			Immersion.update();
 			TeacherTalk.tick(mc);
 		}
-		if (ChallengeSession.synced && !ChallengeSession.askLanguage && (Config.get().micAsked || Config.get().guideSeen)) {
+		if (!PickupClientAssets.active() && ChallengeSession.synced && !ChallengeSession.askLanguage
+				&& (Config.get().micAsked || Config.get().guideSeen)) {
 			SpeechEngine.forConfig(Config.get().engine, ChallengeSession.language).prepare(ChallengeSession.language);
 		}
 		while (typeKey.consumeClick()) {

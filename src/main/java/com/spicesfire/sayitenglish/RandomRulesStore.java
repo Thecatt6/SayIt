@@ -53,11 +53,16 @@ public final class RandomRulesStore {
 			if (!pickup.equals("true") && !pickup.equals("false")) {
 				throw new IllegalArgumentException("Invalid pickupChallenges");
 			}
+			String unlocks = data.getProperty("permanentUnlocks", "false").trim();
+			if (!unlocks.equals("true") && !unlocks.equals("false")) {
+				throw new IllegalArgumentException("Invalid permanentUnlocks");
+			}
 			Set<String> codes = new HashSet<>();
 			if (!disabled.isEmpty()) {
 				codes.addAll(Arrays.asList(disabled.split(",", -1)));
 			}
-			return new RandomChallengeRules(seconds, score, Boolean.parseBoolean(allow), codes, Boolean.parseBoolean(pickup));
+			return new RandomChallengeRules(seconds, score, Boolean.parseBoolean(allow), codes,
+					Boolean.parseBoolean(pickup), Boolean.parseBoolean(unlocks));
 		} catch (IllegalArgumentException e) {
 			throw new IOException("Invalid random challenge rules: " + file + ": " + e.getMessage(), e);
 		}
@@ -83,6 +88,7 @@ public final class RandomRulesStore {
 			data.setProperty("passScore", Integer.toString(rules.passScore()));
 			data.setProperty("allowServerRecognition", Boolean.toString(rules.allowServerRecognition()));
 			data.setProperty("pickupChallenges", Boolean.toString(rules.pickupChallenges()));
+			data.setProperty("permanentUnlocks", Boolean.toString(rules.permanentUnlocks()));
 			data.setProperty("disabledLanguages", String.join(",", new TreeSet<>(rules.disabledLanguages())));
 			try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
 				data.store(writer, "SayIt random challenge server rules");

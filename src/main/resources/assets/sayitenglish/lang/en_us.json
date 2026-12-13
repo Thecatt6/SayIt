@@ -644,5 +644,7 @@
   "sayitenglish.pickup.use_local": "Use local recognition",
   "sayitenglish.pickup.voice_choice": "Choose where your speech is processed",
   "sayitenglish.pickup.voice_notice": "SayIt processes voice chat audio in server memory for this challenge. Normal voice chat still applies.",
-  "sayitenglish.pickup.voice_wait": "Waiting for speech in Simple Voice Chat…"
+  "sayitenglish.pickup.voice_wait": "Waiting for speech in Simple Voice Chat…",
+  "sayitenglish.random.unlock_every": "Ask at every pickup",
+  "sayitenglish.random.unlock_permanent": "Unlock after one answer"
 }
